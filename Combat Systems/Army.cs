@@ -36,12 +36,12 @@ public class Army : MonoBehaviour
             unit.StartCooldown(knockOutsThisGame);
         }
     }
-    public void StartTurn()
+    public virtual void StartTurn()
     {
         if (defeated) return;
 
         foreach (var item in units)
-            item.TickCooldown(playerID == "AI" ? GameManager.CurrentLevel + 1 : 1);
+            item.TickCooldown(1);
 
         GainCommandPoints(1);
         DrawOnTurnStart();

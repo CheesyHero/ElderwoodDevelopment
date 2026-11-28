@@ -20,6 +20,7 @@ public class Hero
     public Arsenal equipment = new();
 
     public List<Passive> ActivePassives { get { return new(passives); } }
+    public Dictionary<string, float> lifetimeSatatistics = new();
 
     public override string ToString()
     {
@@ -198,7 +199,18 @@ public class Hero
 
         return copy;
     }
+    public void AddStatistic(string key, float value)
+    {
+        if (string.IsNullOrWhiteSpace(key)) return;
 
+        key = key.Trim().ToLowerInvariant();
+        lifetimeSatatistics ??= new();
+
+        if (lifetimeSatatistics.ContainsKey(key))
+            lifetimeSatatistics[key] += value;
+
+        else lifetimeSatatistics.Add(key, value);
+    }
 }
 public enum Enum_HeroAttributes
 {
@@ -468,5 +480,6 @@ public class Attributes
             potential = a.potential * b.potential,
         };
     }
+
 }
 

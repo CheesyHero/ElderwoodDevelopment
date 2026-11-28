@@ -95,6 +95,8 @@ public class BattleCombatant : MonoBehaviour
             return;
         } 
 
+        AddToStatistics(action);
+
         if (chargeMove != null) 
             return; // Charging move, cancel reactions
 
@@ -109,6 +111,10 @@ public class BattleCombatant : MonoBehaviour
         hero.plan.MarkResponded(action.instanceId, this); 
 
         AutoBattleManager.AddToStack(response);
+    }
+    private void AddToStatistics(BattleEvent action)
+    {
+        LifetimeStatisticWriter.WriteStatistic(hero, action);
     }
      
     private void CheckStatuses(BattleEvent action)
@@ -364,7 +370,10 @@ public class BattleCombatant : MonoBehaviour
             action.targets = FilterDefeated(action.targets);
             if (action.targets.Count == 0)
                 return true; // failed
-        } 
+        }
+
+        if (isActiveAndEnabled == false || action.move.CanCast(this) == false)
+            return true; // failed
 
         return false; // success
     }
@@ -726,12 +735,8 @@ public class BattleCombatant : MonoBehaviour
             Emit(battleEvent); // Should be On Damage Taken
             AsOwner(battleEvent, Enum_BattleEvent_Type.onHealthLost);
             battleEvent.source.AsOwner(battleEvent, Enum_BattleEvent_Type.onDamageDealt);
-             
-            battleEvent.source.hero.health.mana_current += 
-                battleEvent.source.ParseModifiers(
-                    Enum_BattleEvent_Modifier.manaIn, 
-                    battleEvent, 
-                    battleEvent.value / hero.health.health_max * 25f);
+
+            battleEvent.source.GainMana(Mathf.Min(startingHealth, battleEvent.value) / battleEvent.targets.Count, battleEvent);
 
             if (IsAlive == false)
                 NotifyDefeated(battleEvent);

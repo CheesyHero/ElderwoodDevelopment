@@ -9,10 +9,11 @@ public class BattlePlan
     [System.NonSerialized] protected List<long> _respondedIds = new(64);
     public void Initialize(Hero hero)
     {
-        if (hero == null) return;
+        // We have custom skills set
+        if (skills.Count > 0) return;
 
         // If empty, build fresh.
-        if (skills == null || skills.Count == 0)
+        if (skills.Count == 0)
             GenerateSkillFresh(hero, false);
 
         // Always ensure plan contains all known moves (including reactions).
@@ -167,6 +168,7 @@ public class BattlePlan
     public BattleEvent Compare(BattleCombatant checker, BattleEvent action)
     {
         if (action == null || checker == null) return null;
+        if (checker.isActiveAndEnabled == false) return null;
         if (HasRespondedTo(action.instanceId, checker)) return null;
 
         foreach (var move in skills)

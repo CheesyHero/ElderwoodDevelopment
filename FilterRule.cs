@@ -14,8 +14,14 @@ public enum FilterRuleType
     HighestManaValue = 6,
     LowestManaValue = 7,
 
+
     OverHealthPercent = 10,
     UnderHealthPercent = 11,
+
+    shieldCurrentOverValue = 12,
+    shieldCurrentUnderValue = 13,
+    manaCurrentOverValue = 14,
+    manaCurrentUnderValue = 15,
 
     ActionPointsGreaterThan = 20,
     ActionPointsLesserThan = 21,
@@ -41,6 +47,11 @@ public enum FilterRuleType
 
     OwnerReactionPointsGreaterThan = 220,
     OwnerReactionPointsLesserThan = 221,
+
+    OwnerShieldCurrentOverValue = 230,
+    OwnerShieldCurrentUnderValue = 231,
+    OwnerManaCurrentOverValue = 232,
+    OwnerManaCurrentUnderValue = 233,
 
     IsLeader = 290,
     IsNotLeader = 291,
@@ -236,6 +247,35 @@ public class FilterRule
             FilterRuleType.IsNotLeader =>
                 FilterByLeader(list, false),
 
+            FilterRuleType.shieldCurrentOverValue =>
+                FilterCurrentShieldOver(list, value),
+
+            FilterRuleType.shieldCurrentUnderValue =>
+                FilterCurrentShieldUnder(list, value),
+
+            FilterRuleType.manaCurrentOverValue =>
+                FilterCurrentManaOver(list, value),
+
+            FilterRuleType.manaCurrentUnderValue =>
+                FilterCurrentManaUnder(list, value),
+
+            FilterRuleType.OwnerShieldCurrentOverValue =>
+                (owner != null && CurrentShield(owner) > value)
+                    ? list : new List<BattleCombatant>(0),
+
+            FilterRuleType.OwnerShieldCurrentUnderValue =>
+                (owner != null && CurrentShield(owner) < value)
+                    ? list : new List<BattleCombatant>(0),
+
+            FilterRuleType.OwnerManaCurrentOverValue =>
+                (owner != null && CurrentMana(owner) > value)
+                    ? list : new List<BattleCombatant>(0),
+
+            FilterRuleType.OwnerManaCurrentUnderValue =>
+                (owner != null && CurrentMana(owner) < value)
+                    ? list : new List<BattleCombatant>(0),
+
+
             _ => list,
         };
     }
@@ -377,6 +417,31 @@ public class FilterRule
             FilterRuleType.IsLeader => "Target <color=#fce37e>unit leaders</color>",
 
             FilterRuleType.IsNotLeader =>  "Target <color=#d679ed>non-leader heroes</color>",
+
+            FilterRuleType.shieldCurrentOverValue =>
+                $"Current {Attributes.PrintAttributeName(Enum_HeroAttributes.shield)} <color=#fce37e>above</color> <color=#ffa721>{v}</color>",
+
+            FilterRuleType.shieldCurrentUnderValue =>
+                $"Current {Attributes.PrintAttributeName(Enum_HeroAttributes.shield)} <color=#d679ed>below</color> <color=#ffa721>{v}</color>",
+
+            FilterRuleType.manaCurrentOverValue =>
+                $"Current {Attributes.PrintAttributeName(Enum_HeroAttributes.mana)} <color=#fce37e>above</color> <color=#ffa721>{v}</color>",
+
+            FilterRuleType.manaCurrentUnderValue =>
+                $"Current {Attributes.PrintAttributeName(Enum_HeroAttributes.mana)} <color=#d679ed>below</color> <color=#ffa721>{v}</color>",
+
+            FilterRuleType.OwnerShieldCurrentOverValue =>
+                $"User current {Attributes.PrintAttributeName(Enum_HeroAttributes.shield)} <color=#fce37e>above</color> <color=#ffa721>{v}</color>",
+
+            FilterRuleType.OwnerShieldCurrentUnderValue =>
+                $"User current {Attributes.PrintAttributeName(Enum_HeroAttributes.shield)} <color=#d679ed>below</color> <color=#ffa721>{v}</color>",
+
+            FilterRuleType.OwnerManaCurrentOverValue =>
+                $"User current {Attributes.PrintAttributeName(Enum_HeroAttributes.mana)} <color=#fce37e>above</color> <color=#ffa721>{v}</color>",
+
+            FilterRuleType.OwnerManaCurrentUnderValue =>
+                $"User current {Attributes.PrintAttributeName(Enum_HeroAttributes.mana)} <color=#d679ed>below</color> <color=#ffa721>{v}</color>",
+
 
             _ =>
                 "Unknown filter rule",
@@ -726,4 +791,16 @@ public class FilterRule
 
         return $"{label} <color=#{statusColor}><b>{statusName}</b></color> status";
     }
+    List<BattleCombatant> FilterCurrentShieldOver(List<BattleCombatant> list, float threshold)
+        => list.Where(c => c != null && CurrentShield(c) > threshold).ToList();
+
+    List<BattleCombatant> FilterCurrentShieldUnder(List<BattleCombatant> list, float threshold)
+        => list.Where(c => c != null && CurrentShield(c) < threshold).ToList();
+
+    List<BattleCombatant> FilterCurrentManaOver(List<BattleCombatant> list, float threshold)
+        => list.Where(c => c != null && CurrentMana(c) > threshold).ToList();
+
+    List<BattleCombatant> FilterCurrentManaUnder(List<BattleCombatant> list, float threshold)
+        => list.Where(c => c != null && CurrentMana(c) < threshold).ToList();
+
 }

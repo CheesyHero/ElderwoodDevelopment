@@ -1,25 +1,40 @@
-using Unity.VisualScripting;
+
 using UnityEngine;
 
 public class MapUnitPreviewer : MonoBehaviour
 {
     public static MapUnitPreviewer manager;
 
-    [SerializeField]
-    private Selectable current;
+    [SerializeField] private Selectable current;
+    [SerializeField] private UI_UnitPreviewLoader loader;
 
-    [SerializeField]
-    private UI_UnitPreviewLoader loader;
+    private Unit loadedUnit;
 
     private void Awake()
     {
         manager = this;
-
         PlayerSelection.OnNewHighlight += LoadPreview;
     }
+
     private void Start()
     {
         Close();
+    }
+
+    private void Update()
+    {
+        if (!current || !loader) return;
+
+        if (current is HexWalker walker && walker.PlayerVisible())
+        {
+            if (walker.Parent != loadedUnit)
+                Load(walker.Parent);
+        }
+        else if (loadedUnit != null)
+        {
+            loader.SetActive(false);
+            loadedUnit = null;
+        }
     }
 
     private void OnDestroy()
@@ -33,7 +48,9 @@ public class MapUnitPreviewer : MonoBehaviour
     private void Load(Unit unit)
     {
         if (!loader) return;
-         
+
+        loadedUnit = unit;
+
         if (unit != null)
         {
             loader.SetActive(true);
@@ -44,6 +61,7 @@ public class MapUnitPreviewer : MonoBehaviour
             loader.SetActive(false);
         }
     }
+
     private void Load(Selectable obj)
     {
         if (!loader) return;
@@ -51,21 +69,17 @@ public class MapUnitPreviewer : MonoBehaviour
         current = obj;
 
         if (current is HexWalker walker && walker.PlayerVisible())
-        {
-            loader.SetActive(true);
-            loader.LoadUnit(walker.Parent);
-        }
+            Load(walker.Parent);
         else
-        {
-            loader.SetActive(false);
-        }
+            Load((Unit)null);
     }
 
     private void Close()
     {
-        current = null; 
+        current = null;
+        loadedUnit = null;
 
-        if (loader) 
+        if (loader)
             loader.SetActive(false);
     }
 

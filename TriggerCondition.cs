@@ -12,6 +12,7 @@ public class TriggerCondition
     public bool excludeDefeatedTargets = true;  
     public BattleCondition[] conditions;
 
+
     public bool Matches(BattleCombatant checker, BattleEvent e)
     {
         if (e == null) return false;
@@ -21,17 +22,30 @@ public class TriggerCondition
         if (e.eventType != requiredEventType)
             return false;
 
-        if (conditions == null || conditions.Length == 0)
-            return true;
-
-        for (int i = 0; i < conditions.Length; i++)
+        if (conditions != null)
         {
-            var c = conditions[i];
-            if (c == null) continue;
-            if (!c.RunCondition(checker, e)) return false;
+            for (int i = 0; i < conditions.Length; i++)
+            {
+                var c = conditions[i];
+                if (c == null) continue;
+
+                if (!c.RunCondition(checker, e))
+                    return false;
+            }
         }
+
+        Debug.LogWarning(
+            $"TRIGGER MATCHED | " +
+            $"Checker: {checker} | " +
+            $"Required: {requiredEventType} | " +
+            $"Actual: {e.eventType} | " +
+            $"Event ID: {e.instanceId} | " +
+            $"Event Move: {(e.move ? e.move.skillName : "None")}"
+        );
+
         return true;
     }
+
 
     // ----------------------------
     // Target resolution entrypoints

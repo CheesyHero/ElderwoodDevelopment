@@ -87,7 +87,7 @@ public class Health
 
         // Generate mana based on shield absorbed
         if (shield_max > 0f)
-            mana_current += absorbed / shield_max * 75f;
+            mana_current += absorbed / shield_max * 10f;
 
         Clamp();
     }

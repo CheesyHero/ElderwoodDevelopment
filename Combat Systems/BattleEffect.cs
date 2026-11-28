@@ -146,14 +146,14 @@ public class BattleEffect
                 break;
 
             case Enum_BattleEffect_Effects.copy:
-                CopyAndAddMinion(target);
+                CopyAndAddMinion(source, target);
                 break;
         }
     }
 
-    private void CopyAndAddMinion(BattleCombatant target)
+    private void CopyAndAddMinion(BattleCombatant source, BattleCombatant target)
     {
-        BattleUnit parent = target.parent;
+        BattleUnit parent = source.parent;
         parent.CreateCopy(target, weight);
     }
 
@@ -579,6 +579,7 @@ public class BattleEffect
         u.children.Remove(target);
 
         AutoBattleManager.RemoveHeroFromStack(target);
+        target.RemoveAllStatusConditions(0);
         LeanTween.scale(target.gameObject, new Vector3(0, 1, 0), 0.33f).setOnComplete(()
             => target.gameObject.SetActive(false)); 
 

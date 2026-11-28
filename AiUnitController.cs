@@ -642,12 +642,30 @@ public class AiUnitController : HexWalker
         if (!tile || IsNoWalk(tile))
             return false;
 
-        if (!IsOccupied(tile)) return true;
-        if (tile != goal || !IsEnemyOnTile(tile)) return false;
+        if (!IsOccupied(tile))
+            return true;
 
-        // Non-aggressive AI must never plan a fight against Wilderness.
-        return controllerMode == Enum_AI_Contoller_Modes.aggressive ||
-               !IsWilderness(tile.CurrentUnit);
+        HexWalker occupant = tile.CurrentUnit;
+        if (!occupant)
+            return true;
+
+        // Allies always block movement.
+        if (occupant.Team.CompareAllied(Team))
+            return false;
+
+        // Wilderness always blocks March movement.
+        if (IsWilderness(occupant))
+        {
+            // Only Aggressive AI can path into Wilderness for combat.
+            return controllerMode == Enum_AI_Contoller_Modes.aggressive;
+        }
+
+        // Rival enemies should not block March pathing.
+        if (controllerMode == Enum_AI_Contoller_Modes.march)
+            return true;
+
+        // Preserve existing behavior for other modes.
+        return tile == goal && IsEnemyOnTile(tile);
     }
 
     private bool IsOccupied(HexTile tile) => tile && tile.CurrentUnit && tile.CurrentUnit != this;

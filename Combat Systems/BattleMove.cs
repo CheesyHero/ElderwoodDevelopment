@@ -145,7 +145,7 @@ public class BattleMove : Skill
                 TimeScaleEffect.TriggerSlowMotion(0.2f, 0.1f, 0.5f);
             }
 
-            attacker.GainMana(10, currentAction);
+            attacker.GainMana(15, currentAction);
         }
     }
     public float GetCritical(BattleCombatant attacker, BattleCombatant defender)

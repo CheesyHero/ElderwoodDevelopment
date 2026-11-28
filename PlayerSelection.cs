@@ -83,23 +83,28 @@ public class PlayerSelection : MonoBehaviour
         RefreshHighlight();
     }
 
+
     private void HandleInput(string id)
     {
-        //Debug.Log($"[PlayerSelection] Received input: {id}");
-
-        if (!enabled)
-            return;
-
-        if (string.IsNullOrWhiteSpace(id))
-            return;
+        if (!enabled) return;
 
         id = id.Trim().ToLowerInvariant();
 
-        if (id == "cancel")
+        switch (id)
         {
-            CancelSelection(false);
-            return;
+            case "menu":
+                OpenPauseMenu();
+                return;
+
+            case "cancel":
+                if (currentSelection != null || selectionOverride != null)
+                    CancelSelection(false);
+                return;
         }
+
+        // Prevent gameplay interactions while a menu is open.
+        if (ActiveMenu.HasOpenWindowID("main pause menu"))
+            return;
 
         if (pointerOverUI)
             return;
@@ -117,6 +122,7 @@ public class PlayerSelection : MonoBehaviour
                 return;
         }
     }
+
 
     private bool QueryPointerOverUI()
     {
@@ -231,6 +237,12 @@ public class PlayerSelection : MonoBehaviour
             OnNewSelection?.Invoke(null);
     }
 
+    private void OpenPauseMenu()
+    {
+        if (!ActiveMenu.HasOpenWindowID("main pause menu"))
+            ActiveMenu.OpenByID("main pause menu");
+    }
+
     public static void Cancel()
     {
         if (!manager)
@@ -240,7 +252,8 @@ public class PlayerSelection : MonoBehaviour
             return;
         }
 
-        manager.CancelSelection(false);
+        if (manager.currentSelection != null || selectionOverride != null)
+            manager.CancelSelection(false);
     }
 
     private void CancelSelection(bool print)

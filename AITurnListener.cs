@@ -108,11 +108,24 @@ public class AITurnListener : MonoBehaviour
         aiUnits = aiUnits.OrderBy(unit => unit && unit.controllerMode == Enum_AI_Contoller_Modes.evasive ? 1 : 0).ToList();
 
         // Spawn new units.
-        for (int i = 0; i < GameManager.CurrentLevel + 1; i++)
+
+        if (ActiveArmy is EnemyAIArmy aiArmy)
         {
-            if (PlacedNewUnit(aiUnits))
-                yield return new WaitForSeconds(0.6f);
+            int spawns = TurnManager.Round == 0 ? aiArmy.spawnsOnTurnOne : aiArmy.spawnsPerTurn;
+
+            int needed = Mathf.Max(0, aiArmy.minUnits - aiArmy.CountSpawnedUnits());
+            spawns = Mathf.Max(spawns, needed);
+
+            for (int i = 0; i < spawns; i++)
+            {
+                if (aiArmy.HasMaxUnits() || !aiArmy.HasReserveArmyReady())
+                    break;
+
+                if (PlacedNewUnit(aiUnits))
+                    yield return new WaitForSeconds(0.6f);
+            }
         }
+
 
         yield return new WaitForSeconds(0.6f);
 

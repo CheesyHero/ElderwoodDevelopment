@@ -33,6 +33,9 @@ public enum Enum_BattleCondition_Conditions
     moveIsSpecial = 29,
     moveIsActionOrSpecial = 30,
 
+    moveCanMiss = 31,
+    moveContainsStatusEffect = 32,
+
     isLeader = 35,
 
     actionsUsed = 40, 
@@ -203,6 +206,13 @@ public class BattleCondition
 
             Enum_BattleCondition_Conditions.isLeader =>
                 Calculate(target.parent.parent.Leader() == target.hero ? 1 : 0),
+
+            Enum_BattleCondition_Conditions.moveCanMiss =>
+                Calculate(move != null && move.accuracy > 0f ? 1 : 0),
+
+            Enum_BattleCondition_Conditions.moveContainsStatusEffect =>
+                Calculate(move != null &&
+                    move.HasEffect(Enum_BattleEffect_Effects.applyStatusCondition)? 1 : 0),
 
             _ => false,
         };

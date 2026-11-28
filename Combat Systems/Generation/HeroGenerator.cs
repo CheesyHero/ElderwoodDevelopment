@@ -17,8 +17,10 @@ public class HeroGenerator : ScriptableObject
         copy.team = team;
 
         // copy.Initialize();
+        if (hero.plan.skills.Count > 0)
+            copy.plan = hero.plan;
 
-        if (useRecommendedSkills)
+        else if (useRecommendedSkills)
             copy.plan.GenerateSkillFresh(copy, true);
 
         return copy;
