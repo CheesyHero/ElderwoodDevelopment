@@ -210,8 +210,80 @@ public class Hero
             lifetimeSatatistics[key] += value;
 
         else lifetimeSatatistics.Add(key, value);
+    } 
+    public HeroSaveData ExportSaveData()
+    {
+        return new HeroSaveData()
+        {
+            characterName = characterName,
+            heroClass = heroClass.name,
+            level = level,
+            experience = experience,
+
+            health = health.ExportSaveData(),
+            attributes = attributes.Copy(),
+            equipment = equipment.ExportSaveData(),
+            plan = plan.ExportSaveData(),
+
+            statistics = new(lifetimeSatatistics)
+        };
+    }
+    public void LoadSaveData(HeroSaveData data, Team team)
+    {
+        this.team = team;
+
+        characterName = data.characterName;
+        heroClass = Resources.Load<HeroClass>($"Classes/{data.heroClass}");
+        level = data.level;
+        experience = data.experience;
+
+        equipment.LoadSaveData(data.equipment);
+
+        attributes = data.attributes.Copy();
+
+        health.Initialize(this);
+        health.LoadSaveData(data.health);
+
+        plan.LoadSaveData(data.plan);
+
+        lifetimeSatatistics = new(data.statistics);
+
+        nextLevelRequirement = BattleConstants.GetEXPRequirement(level);
+
+        passives.Clear();
+        passives.AddRange(heroClass.passives);
+
+        if (heroClass.leaderTraits.passive != null)
+            passives.Add(heroClass.leaderTraits.passive);
+
+        passives.AddRange(equipment.GetPassives());
+    }
+    public static HeroClass GetClassAsset(string assetName)
+    {
+        foreach (var heroClass in Resources.LoadAll<HeroClass>("Classes"))
+            if (heroClass.name == assetName)
+                return heroClass;
+
+        throw new System.Exception($"HeroClass asset not found: {assetName}");
     }
 }
+
+[System.Serializable]
+public class HeroSaveData
+{
+    public string characterName;
+    public string heroClass;
+    public int level;
+    public int experience;
+
+    public HealthSaveData health;
+    public Attributes attributes;
+    public ArsenalSaveData equipment;
+    public BattlePlanSaveData plan;
+
+    public Dictionary<string, float> statistics = new();
+}
+
 public enum Enum_HeroAttributes
 {
     health = 0,
@@ -482,4 +554,3 @@ public class Attributes
     }
 
 }
-

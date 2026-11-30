@@ -10,6 +10,46 @@ public class RunMapData
     public List<MapEdgeData> edges = new();
 
     public MapNodeData GetNode(int id) => nodes.Find(n => n.id == id);
+    public RunMapSaveData ExportSaveData()
+    {
+        RunMapSaveData data = new()
+        {
+            seed = seed
+        };
+
+        foreach (var node in nodes)
+            data.nodes.Add(node.ExportSaveData());
+
+        foreach (var edge in edges)
+            data.edges.Add(new MapEdgeData()
+            {
+                fromId = edge.fromId,
+                toId = edge.toId
+            });
+
+        return data;
+    }
+    public void LoadSaveData(RunMapSaveData data)
+    {
+        seed = data.seed;
+
+        nodes.Clear();
+        edges.Clear();
+
+        foreach (var entry in data.nodes)
+        {
+            MapNodeData node = new();
+            node.LoadSaveData(entry);
+            nodes.Add(node);
+        }
+
+        foreach (var edge in data.edges)
+            edges.Add(new MapEdgeData()
+            {
+                fromId = edge.fromId,
+                toId = edge.toId
+            });
+    }
 }
 
 public enum MapNodeType

@@ -212,5 +212,31 @@ public class Health
             mana_max = this.mana_max,
         };
     }
+    public HealthSaveData ExportSaveData()
+    {
+        return new HealthSaveData()
+        {
+            health = health_current,
+            shield = shield_current,
+            mana = mana_current
+        };
+    }
 
+    public void LoadSaveData(HealthSaveData data)
+    {
+        health_current = data.health;
+        shield_current = data.shield;
+        mana_current = data.mana;
+
+        Clamp();
+    }
+
+}
+
+[System.Serializable]
+public class HealthSaveData
+{
+    public float health;
+    public float shield;
+    public float mana;
 }

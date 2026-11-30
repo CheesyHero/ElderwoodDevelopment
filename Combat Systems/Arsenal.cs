@@ -151,4 +151,30 @@ public class Arsenal
 
         return passives.ToArray();
     }
+    public ArsenalSaveData ExportSaveData()
+    {
+        return new ArsenalSaveData()
+        {
+            weapon = weapon ? weapon.name : null,
+            armor = armor ? armor.name : null,
+            accessoryA = accessoryA ? accessoryA.name : null,
+            accessoryB = accessoryB ? accessoryB.name : null
+        };
+    }
+    public void LoadSaveData(ArsenalSaveData data)
+    {
+        weapon = data.weapon != null ? Resources.Load<Weapon>($"Items/Weapons/{data.weapon}") : null;
+        armor = data.armor != null ? Resources.Load<Armor>($"Items/Armor/{data.armor}") : null;
+        accessoryA = data.accessoryA != null ? Resources.Load<Equipment>($"Items/Equipment/{data.accessoryA}") : null;
+        accessoryB = data.accessoryB != null ? Resources.Load<Equipment>($"Items/Equipment/{data.accessoryB}") : null;
+    }
+}
+
+[System.Serializable]
+public class ArsenalSaveData
+{
+    public string weapon;
+    public string armor;
+    public string accessoryA;
+    public string accessoryB;
 }

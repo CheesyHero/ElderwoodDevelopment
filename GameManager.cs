@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine; 
 
 public class GameManager : Army
@@ -139,4 +140,143 @@ public class GameManager : Army
 
         else SceneChanger.ChangeScenes(1); // Go to tavern
     }
+
+    public static bool HasSave => SaveManager.Exists("run");
+
+    public static void SaveGame()
+    {
+        SaveManager.Save("run", Player.ExportSaveData());
+    }
+
+    public static void LoadGame()
+    {
+        if (!HasSave) return;
+
+        Player.LoadSaveData(SaveManager.Load<GameSaveData>("run"));
+
+        SceneChanger.ChangeScenes(1);
+    }
+
+    public static void DeleteSave()
+    {
+        SaveManager.Delete("run");
+    }
+
+    // SAVE DATA //
+    public GameSaveData ExportSaveData()
+    {
+        GameSaveData data = new()
+        {
+            level = level,
+            currentWorld = currentWorld.name,
+            lastNodeID = lastNode.id,
+
+            generationList = generationList.name,
+            defeated = defeated,
+            commandPoints = commandPoints,
+            knockOutsThisGame = knockOutsThisGame,
+
+            inventory = inventory.ExportSaveData(),
+            deck = deck.ExportSaveData(),
+            runMap = runMap.ExportSaveData(),
+
+            flags = FlagManager.ExportPermanantFlags()
+        };
+
+        foreach (var hero in party)
+            data.party.Add(hero.ExportSaveData());
+
+        foreach (var unit in units)
+            data.units.Add(unit.ExportSaveData(party));
+
+        return data;
+    }
+
+    public void LoadSaveData(GameSaveData data)
+    {
+        // Restore Run Management
+        level = data.level;
+        currentWorld = GetWorldAsset(data.currentWorld);
+
+        // Restore Army Management
+        generationList = MapNodeData.GetArmyAsset(data.generationList);
+        team = generationList.GetTeam();
+
+        defeated = data.defeated;
+        commandPoints = data.commandPoints;
+        knockOutsThisGame = data.knockOutsThisGame;
+
+        // Restore Flags
+        FlagManager.LoadPermanantFlags(data.flags);
+
+        // Restore Run Map
+        runMap = new();
+        runMap.LoadSaveData(data.runMap);
+        lastNode = runMap.GetNode(data.lastNodeID);
+
+        // Restore Heroes
+        party.Clear();
+
+        foreach (var entry in data.party)
+        {
+            Hero hero = new();
+            hero.LoadSaveData(entry, team);
+            party.Add(hero);
+        }
+
+        // Restore Units
+        units.Clear();
+
+        foreach (var entry in data.units)
+        {
+            Unit unit = new();
+            unit.LoadSaveData(entry, party, team);
+            units.Add(unit);
+        }
+
+        // Restore Inventory
+        inventory.LoadSaveData(data.inventory);
+
+        // Restore Deck
+        deck.LoadSaveData(data.deck, this);
+
+        Debug.Log("[GameManager] Save data restored.");
+    }
+
+    public static World GetWorldAsset(string assetName)
+    {
+        foreach (var world in Resources.LoadAll<World>(""))
+            if (world.name == assetName)
+                return world;
+
+        throw new System.Exception($"World asset not found: {assetName}");
+    }
+}
+[System.Serializable]
+public class GameSaveData
+{
+    public int version = 1;
+
+    // Run Management
+    public int level;
+    public string currentWorld;
+    public int lastNodeID;
+
+    // Army Management
+    public string generationList;
+    public bool defeated;
+    public int commandPoints;
+    public int knockOutsThisGame;
+
+    // Heroes and Units
+    public List<HeroSaveData> party = new();
+    public List<UnitSaveData> units = new();
+
+    // Game Systems
+    public InventorySaveData inventory;
+    public DeckSaveData deck;
+    public RunMapSaveData runMap;
+
+    // Permanent Flags
+    public string[] flags;
 }

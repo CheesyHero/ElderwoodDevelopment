@@ -225,7 +225,58 @@ public class Inventory
         ));
 
         OnInventoryUpdated?.Invoke(this);
+    } 
+    public InventorySaveData ExportSaveData()
+    {
+        InventorySaveData data = new()
+        {
+            money = money
+        };
+
+        foreach (var slot in ledger)
+        {
+            data.ledger.Add(new InventorySlotSaveData()
+            {
+                item = slot.item.name,
+                amount = slot.amount
+            });
+        }
+
+        return data;
     }
+    public void LoadSaveData(InventorySaveData data)
+    {
+        money = data.money;
+
+        ledger.Clear();
+        newItems.Clear();
+
+        foreach (var slot in data.ledger)
+            ledger.Add(new InventorySlot(GetItemAsset(slot.item), slot.amount));
+
+        SortLedger();
+    }
+    public static Item GetItemAsset(string assetName)
+    {
+        foreach (var item in Resources.LoadAll<Item>("Items"))
+            if (item.name == assetName)
+                return item;
+
+        throw new System.Exception($"Item asset not found: {assetName}");
+    }
+}
+[System.Serializable]
+public class InventorySaveData
+{
+    public int money;
+    public List<InventorySlotSaveData> ledger = new();
+}
+
+[System.Serializable]
+public class InventorySlotSaveData
+{
+    public string item;
+    public int amount;
 }
 
 [System.Serializable]

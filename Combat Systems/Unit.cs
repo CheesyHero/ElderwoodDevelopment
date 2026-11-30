@@ -540,9 +540,73 @@ public class Unit
         cooldown = 0;
         Refresh(1, true, false);
     }
+
+    public UnitSaveData ExportSaveData(List<Hero> party)
+    {
+        UnitSaveData data = new()
+        {
+            note = note,
+            maxPlacements = maxPlacements,
+            leaderIndex = leaderIndex,
+            cooldown = cooldown,
+            placements = new int[placements.Length][]
+        };
+
+        foreach (var hero in heroes)
+            data.heroIndices.Add(party.IndexOf(hero));
+
+        for (int x = 0; x < placements.Length; x++)
+            data.placements[x] = (int[])placements[x].Clone();
+
+        foreach (var effect in teamEffects)
+            data.teamEffects.Add(effect.name);
+
+        return data;
+    }
+    public void LoadSaveData(UnitSaveData data, List<Hero> party, Team team)
+    {
+        this.team = team;
+
+        note = data.note;
+        maxPlacements = data.maxPlacements;
+        leaderIndex = data.leaderIndex;
+        cooldown = data.cooldown;
+
+        heroes.Clear();
+
+        foreach (int index in data.heroIndices)
+            heroes.Add(party[index]);
+
+        placements = new int[data.placements.Length][];
+
+        for (int x = 0; x < placements.Length; x++)
+            placements[x] = (int[])data.placements[x].Clone();
+
+        teamEffects.Clear();
+
+        foreach (string effect in data.teamEffects)
+            teamEffects.Add(Resources.Load<Passive>($"Statuses/{effect}"));
+
+        UpdateDebugTestSettingsFromPlacements();
+    }
 }
+
 [System.Serializable]
 public class Row_Unit
 {
     public Hero[] collumn = new Hero[3];
+}
+
+[System.Serializable]
+public class UnitSaveData
+{
+    public string note;
+    public int maxPlacements;
+    public int leaderIndex;
+    public int cooldown;
+
+    public List<int> heroIndices = new();
+    public int[][] placements;
+
+    public List<string> teamEffects = new();
 }

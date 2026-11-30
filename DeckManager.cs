@@ -43,4 +43,11 @@ public class DeckManager : CardHandler
 
         deck.Sort(0);
     }
+    public override void LoadSaveData(DeckSaveData data, Army owner)
+    {
+        parent = owner;
+        deck.SetOwnership(parent);
+
+        base.LoadSaveData(data, owner);
+    }
 }

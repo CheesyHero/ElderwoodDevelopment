@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -114,5 +115,64 @@ public class CardHandler : MonoBehaviour
         deck.Shuffle();
 
         OnDeckUpdated?.Invoke(this);
-    } 
+    }
+
+    public static CommandCard GetCardAsset(string assetName)
+    {
+        foreach (var card in Resources.LoadAll<CommandCard>("Cards"))
+            if (card.name == assetName)
+                return card;
+
+        throw new System.Exception($"Card asset not found: {assetName}");
+    }
+    public virtual DeckSaveData ExportSaveData()
+    {
+        return new DeckSaveData()
+        {
+            deck = ExportZone(deck),
+            hand = ExportZone(hand),
+            discard = ExportZone(discard),
+            exile = ExportZone(exile)
+        };
+    }
+
+    private List<string> ExportZone(Zone zone)
+    {
+        List<string> data = new();
+
+        foreach (var card in zone.Cards)
+            data.Add(card.command.name);
+
+        return data;
+    }
+    public virtual void LoadSaveData(DeckSaveData data, Army owner)
+    {
+        Clear();
+
+        LoadZone(deck, data.deck, owner);
+        LoadZone(hand, data.hand, owner);
+        LoadZone(discard, data.discard, owner);
+        LoadZone(exile, data.exile, owner);
+
+        OnDeckUpdated?.Invoke(this);
+    }
+
+    private void LoadZone(Zone zone, List<string> data, Army owner)
+    {
+        foreach (string assetName in data)
+        {
+            Card card = new(GetCardAsset(assetName));
+            card.SetOwner(owner);
+
+            zone.AddCard(card);
+        }
+    }
+}
+[System.Serializable]
+public class DeckSaveData
+{
+    public List<string> deck = new();
+    public List<string> hand = new();
+    public List<string> discard = new();
+    public List<string> exile = new();
 }

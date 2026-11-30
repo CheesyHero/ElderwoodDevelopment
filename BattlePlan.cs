@@ -231,7 +231,68 @@ public class BattlePlan
 
         return copy;
     }
+    public BattlePlanSaveData ExportSaveData()
+    {
+        BattlePlanSaveData data = new();
+
+        foreach (var entry in skills)
+        {
+            data.skills.Add(new MovePrioritySaveData()
+            {
+                move = entry.desiredMove.name,
+                folder = GetMoveFolder(entry.desiredMove.moveType),
+                priority = entry.priority,
+                filters = entry.filters.Select(f => new FilterRule()
+                {
+                    type = f.type,
+                    mode = f.mode,
+                    value = f.value
+                }).ToList()
+            });
+        }
+
+        return data;
+    }
+    private static string GetMoveFolder(MoveType type)
+    {
+        return type switch
+        {
+            MoveType.action => "Actions",
+            MoveType.reaction => "Reactions",
+            MoveType.special => "Specials",
+            _ => throw new System.ArgumentOutOfRangeException(nameof(type))
+        };
+    }
+    public void LoadSaveData(BattlePlanSaveData data)
+    {
+        skills.Clear();
+
+        foreach (var entry in data.skills)
+        {
+            BattleMove move = Resources.Load<BattleMove>($"Moves/{entry.folder}/{entry.move}");
+
+            skills.Add(new MovePriorityEntry(move, false)
+            {
+                priority = entry.priority,
+                filters = new(entry.filters)
+            });
+        }
+
+        ResetResponseLedger();
+    }
 }
 
+[System.Serializable]
+public class BattlePlanSaveData
+{
+    public List<MovePrioritySaveData> skills = new();
+}
 
-
+[System.Serializable]
+public class MovePrioritySaveData
+{
+    public string move;
+    public string folder;
+    public int priority;
+    public List<FilterRule> filters = new();
+}
