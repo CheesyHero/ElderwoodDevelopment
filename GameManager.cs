@@ -1,5 +1,7 @@
+using System.Collections;
 using System.Collections.Generic;
-using UnityEngine; 
+using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class GameManager : Army
 {
@@ -32,11 +34,22 @@ public class GameManager : Army
         } 
     }
 
+    /*
     private void Update()
     {
         if (Input.GetKeyDown(KeyCode.Backspace))
             FlagManager.DebugCommand();
+
+        if (Input.GetKeyDown(KeyCode.F5))
+            SaveGame();
+
+        if (Input.GetKeyDown(KeyCode.F9))
+            LoadGame();
+
+        if (Input.GetKeyDown(KeyCode.F10))
+            SaveManager.OpenSaveDirectory();
     }
+    */
 
     public static ArmyGenerator GetRandomOpponent()
     {
@@ -54,6 +67,7 @@ public class GameManager : Army
         {
             // PLAYER WINS!
             Debug.LogWarning("GAME OVER");
+            ArchiveSave();
         }
         else
         {
@@ -117,6 +131,8 @@ public class GameManager : Army
     {
         if (!manager) return;
 
+        DeleteSave();
+
         Player.defeated = false;
 
         Player.party.Clear();
@@ -135,59 +151,118 @@ public class GameManager : Army
 
         FlagManager.ClearTemporaryFlags();
 
-        if (!FlagManager.ContainsFlag("First Game")) 
-            SceneChanger.ChangeScenes(2); // Go to tutorial
+        SaveGame(1);
 
-        else SceneChanger.ChangeScenes(1); // Go to tavern
+        SceneChanger.ChangeScenes(!FlagManager.ContainsFlag("First Game") ? 2 : 1);
     }
 
     public static bool HasSave => SaveManager.Exists("run");
 
-    public static void SaveGame()
+    public static void SaveGame(int sceneOverride = -1)
     {
-        SaveManager.Save("run", Player.ExportSaveData());
+        if (IsLoadingEncounter) return;
+
+        SaveManager.Save("run", Player.ExportSaveData(sceneOverride));
     }
 
     public static void LoadGame()
     {
         if (!HasSave) return;
 
-        Player.LoadSaveData(SaveManager.Load<GameSaveData>("run"));
+        GameSaveData data = SaveManager.Load<GameSaveData>("run");
 
-        SceneChanger.ChangeScenes(1);
+        Player.LoadSaveData(data);
+
+        pendingSave = data.encounter != null ? data : null;
+
+        if (pendingSave != null)
+            SceneManager.sceneLoaded += OnEncounterSceneLoaded;
+
+        SceneChanger.ChangeScenes(data.sceneIndex);
+    }
+    private static void OnEncounterSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (scene.buildIndex != pendingSave.sceneIndex)
+            return;
+
+        SceneManager.sceneLoaded -= OnEncounterSceneLoaded;
+
+        Player.StartCoroutine(RestoreEncounter());
+    }
+    private static IEnumerator RestoreEncounter()
+    {
+        // Allow scene objects to complete initialization.
+        yield return null;
+
+        EncounterSaveData data = pendingSave.encounter;
+
+        EnemyArmyManager.LoadSaveData(data.enemyArmies);
+
+        HexTile.LoadAllTiles(data.tiles);
+
+        HexWalker.LoadAllWalkers(data.walkers);
+
+        TurnManager.LoadSaveData(data.turn);
+
+        pendingSave = null;
+
+        TurnManager.ResumeGame();
+
+        Debug.Log("[GameManager] Encounter restored.");
     }
 
     public static void DeleteSave()
     {
         SaveManager.Delete("run");
     }
+    public static void ArchiveSave()
+    {
+        GameSaveData data = Player.ExportSaveData();
+
+        string faction = Player.generationList.name.ToLowerInvariant();
+        string date = System.DateTime.Now.ToString("MMddyyyyHHmm", System.Globalization.CultureInfo.InvariantCulture);
+
+        string fileName = $"{faction}{date}";
+
+        int duplicate = 1;
+
+        while (SaveManager.Exists($"Archive/{fileName}"))
+            fileName = $"{faction}{date}_{duplicate++}";
+
+        SaveManager.Save($"Archive/{fileName}", data);
+
+        DeleteSave();
+
+        Debug.Log($"[GameManager] Run archived: {fileName}");
+    }
 
     // SAVE DATA //
-    public GameSaveData ExportSaveData()
+    private static GameSaveData pendingSave;
+    public static bool IsLoadingEncounter => pendingSave != null && pendingSave.encounter != null;
+
+    public GameSaveData ExportSaveData(int sceneOverride = -1)
     {
-        GameSaveData data = new()
+        GameSaveData data = ExportArmySaveData(new GameSaveData());
+
+        data.level = level;
+        data.currentWorld = currentWorld.name;
+        data.lastNodeID = lastNode.id;
+
+        data.runMap = runMap.ExportSaveData();
+        data.flags = FlagManager.ExportPermanantFlags();
+
+        data.sceneIndex = sceneOverride >= 0 ? sceneOverride : SceneManager.GetActiveScene().buildIndex;
+
+        if (EnemyArmyManager.manager && sceneOverride < 0)
         {
-            level = level,
-            currentWorld = currentWorld.name,
-            lastNodeID = lastNode.id,
-
-            generationList = generationList.name,
-            defeated = defeated,
-            commandPoints = commandPoints,
-            knockOutsThisGame = knockOutsThisGame,
-
-            inventory = inventory.ExportSaveData(),
-            deck = deck.ExportSaveData(),
-            runMap = runMap.ExportSaveData(),
-
-            flags = FlagManager.ExportPermanantFlags()
-        };
-
-        foreach (var hero in party)
-            data.party.Add(hero.ExportSaveData());
-
-        foreach (var unit in units)
-            data.units.Add(unit.ExportSaveData(party));
+            data.encounter = new EncounterSaveData()
+            {
+                enemyArmies = EnemyArmyManager.ExportSaveData(),
+                walkers = HexWalker.ExportAllWalkers(),
+                tiles = HexTile.ExportAllTiles(),
+                turn = TurnManager.ExportSaveData()
+            };
+        }
 
         return data;
     }
@@ -198,14 +273,6 @@ public class GameManager : Army
         level = data.level;
         currentWorld = GetWorldAsset(data.currentWorld);
 
-        // Restore Army Management
-        generationList = MapNodeData.GetArmyAsset(data.generationList);
-        team = generationList.GetTeam();
-
-        defeated = data.defeated;
-        commandPoints = data.commandPoints;
-        knockOutsThisGame = data.knockOutsThisGame;
-
         // Restore Flags
         FlagManager.LoadPermanantFlags(data.flags);
 
@@ -214,31 +281,8 @@ public class GameManager : Army
         runMap.LoadSaveData(data.runMap);
         lastNode = runMap.GetNode(data.lastNodeID);
 
-        // Restore Heroes
-        party.Clear();
-
-        foreach (var entry in data.party)
-        {
-            Hero hero = new();
-            hero.LoadSaveData(entry, team);
-            party.Add(hero);
-        }
-
-        // Restore Units
-        units.Clear();
-
-        foreach (var entry in data.units)
-        {
-            Unit unit = new();
-            unit.LoadSaveData(entry, party, team);
-            units.Add(unit);
-        }
-
-        // Restore Inventory
-        inventory.LoadSaveData(data.inventory);
-
-        // Restore Deck
-        deck.LoadSaveData(data.deck, this);
+        // Restore Player Army
+        LoadArmySaveData(data);
 
         Debug.Log("[GameManager] Save data restored.");
     }
@@ -252,31 +296,32 @@ public class GameManager : Army
         throw new System.Exception($"World asset not found: {assetName}");
     }
 }
+
 [System.Serializable]
-public class GameSaveData
+public class GameSaveData : ArmySaveData
 {
-    public int version = 1;
+    public int version = 2;
 
     // Run Management
     public int level;
     public string currentWorld;
     public int lastNodeID;
 
-    // Army Management
-    public string generationList;
-    public bool defeated;
-    public int commandPoints;
-    public int knockOutsThisGame;
-
-    // Heroes and Units
-    public List<HeroSaveData> party = new();
-    public List<UnitSaveData> units = new();
+    // Scene Management
+    public int sceneIndex = 1;
+    public EncounterSaveData encounter;
 
     // Game Systems
-    public InventorySaveData inventory;
-    public DeckSaveData deck;
     public RunMapSaveData runMap;
 
     // Permanent Flags
     public string[] flags;
+}
+[System.Serializable]
+public class EncounterSaveData
+{
+    public EnemyArmyManagerSaveData enemyArmies;
+    public HexWalkerSaveData[] walkers;
+    public HexTileSaveData[] tiles;
+    public TurnSaveData turn;
 }

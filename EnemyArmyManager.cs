@@ -18,11 +18,20 @@ public class EnemyArmyManager : MonoBehaviour
     }
     private void Start()
     {
-        EnterLevel();
+        if (GameManager.IsLoadingEncounter)
+            RegisterArmies();
+
+        else EnterLevel();
     }
     private void OnDestroy()
     {
         OnUnitSpawned = null;
+
+        if (manager == this)
+        {
+            manager = null;
+            Wilderness = null;
+        }
     }
     public static void EnterLevel()
     {
@@ -31,30 +40,14 @@ public class EnemyArmyManager : MonoBehaviour
     }
     public void Initialize()
     {
-        armies.Clear();
+        RegisterArmies();
 
-        armies.Add(GameManager.Player);
-
-        foreach (var army in GetComponentsInChildren<Army>())
+        foreach (var army in armies)
         {
-            if (army.playerID.ToLower() != "wilderness")
-                armies.Add(army);
-
-            else Wilderness = army;
-        }
-        Debug.Log($"Wilderness Found {Wilderness.name}");
-
-        // Initialize regular armies.
-        for (int i = 0; i < armies.Count; i++)
-        {
-            var next = armies[i];
-
-            next.knockOutsThisGame = 0;
-            next.RefreshAll();
-            next.homeBase = HexCrawlManager.GetTeamBaseByIndex(i);
+            army.knockOutsThisGame = 0;
+            army.RefreshAll();
         }
 
-        // Initialize Wilderness separately.
         if (Wilderness)
         {
             Wilderness.knockOutsThisGame = 0;
@@ -174,4 +167,53 @@ public class EnemyArmyManager : MonoBehaviour
 
         return total;
     }
+    public static EnemyArmyManagerSaveData ExportSaveData()
+    {
+        EnemyArmyManagerSaveData data = new();
+
+        for (int i = 1; i < manager.armies.Count; i++)
+            data.armies.Add(manager.armies[i].ExportArmySaveData());
+
+        if (Wilderness)
+            data.wilderness = Wilderness.ExportArmySaveData();
+
+        return data;
+    }
+    public static void LoadSaveData(EnemyArmyManagerSaveData data)
+    {
+        manager.RegisterArmies();
+
+        if (manager.armies.Count - 1 != data.armies.Count)
+            throw new System.Exception("Saved enemy army count does not match the scene.");
+
+        for (int i = 0; i < data.armies.Count; i++)
+            manager.armies[i + 1].LoadArmySaveData(data.armies[i]);
+
+        if (data.wilderness != null)
+            Wilderness.LoadArmySaveData(data.wilderness);
+    }
+    private void RegisterArmies()
+    {
+        armies.Clear();
+        Wilderness = null;
+
+        armies.Add(GameManager.Player);
+
+        foreach (var army in GetComponentsInChildren<Army>())
+        {
+            if (army.playerID.ToLower() != "wilderness")
+                armies.Add(army);
+            else
+                Wilderness = army;
+        }
+
+        for (int i = 0; i < armies.Count; i++)
+            armies[i].homeBase = HexCrawlManager.GetTeamBaseByIndex(i);
+    }
+}
+[System.Serializable]
+public class EnemyArmyManagerSaveData
+{
+    public List<ArmySaveData> armies = new();
+    public ArmySaveData wilderness;
 }

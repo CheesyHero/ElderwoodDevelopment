@@ -84,7 +84,7 @@ public class TeamBase : HexTile
             if (CaptureFX)
                 Instantiate(CaptureFX, transform.position, transform.rotation, transform);
 
-            if (army == GameManager.Player)
+            if (army == GameManager.Player && SettingsMenu.SkipSeenDialogue == false)
                 DialoguePrinter.StartDialogue("first capture 1");
         }
     }

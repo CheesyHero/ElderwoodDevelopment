@@ -60,9 +60,12 @@ public class HexTile : Selectable
         name = $"{type.ToSafeString()} ({transform.position.x:0.00}, {transform.position.z:0.00})";
 
         GetAdjacents();
-        InitiateStartState();
 
-        SetInitialOwner();
+        if (!GameManager.IsLoadingEncounter)
+        {
+            InitiateStartState();
+            SetInitialOwner();
+        }
     }
     public virtual void InitiateStartState()
     {
@@ -263,4 +266,80 @@ public class HexTile : Selectable
 
         else return CurrentUnit && CurrentUnit.PlayerVisible() ? owner.teamColor : Color.grey / 2;
     }
+
+    public HexTileSaveData ExportSaveData()
+    {
+        return new HexTileSaveData()
+        {
+            x = transform.position.x,
+            y = transform.position.y,
+            z = transform.position.z,
+            ownerIndex = GetOwnerIndex()
+        };
+    }
+
+    private int GetOwnerIndex()
+    {
+        int index = EnemyArmyManager.GetTeamIndex(owner);
+
+        if (index >= 0)
+            return index;
+
+        if (EnemyArmyManager.Wilderness && owner == EnemyArmyManager.Wilderness.team)
+            return -1;
+
+        return -2;
+    }
+    public void LoadSaveData(HexTileSaveData data)
+    {
+        owner = data.ownerIndex switch
+        {
+            -2 => new Team(),
+            -1 => EnemyArmyManager.Wilderness.team,
+            _ => EnemyArmyManager.AllArmies[data.ownerIndex].team
+        };
+
+        current = null;
+
+        UpdateCost(0);
+        ChangeState(Enum_Selection_State.none);
+    }
+
+    public static HexTileSaveData[] ExportAllTiles()
+    {
+        List<HexTileSaveData> data = new();
+
+        foreach (var tile in all)
+            data.Add(tile.ExportSaveData());
+
+        return data.ToArray();
+    }
+
+    public static void LoadAllTiles(HexTileSaveData[] data)
+    {
+        foreach (var entry in data)
+            GetTileAtPosition(new Vector3(entry.x, entry.y, entry.z)).LoadSaveData(entry);
+    }
+
+    public static HexTile GetTileAtPosition(Vector3 position)
+    {
+        foreach (var tile in all)
+            if ((tile.transform.position - position).sqrMagnitude < 0.0001f)
+                return tile;
+
+        throw new Exception($"HexTile not found at {position}");
+    }
+    public void RestoreOccupant(HexWalker walker)
+    {
+        current = walker;
+    }
+}
+[Serializable]
+public class HexTileSaveData
+{
+    public float x;
+    public float y;
+    public float z;
+
+    public int ownerIndex;
 }

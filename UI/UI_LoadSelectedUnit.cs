@@ -33,7 +33,8 @@ public class UI_LoadSelectedUnit : UI_UnitPreviewLoader
         LoadCount();
         SetHeaderColor(unit.team.teamColor);
 
-        DialoguePrinter.StartDialogue("unit management 1");
+        if (SettingsMenu.SkipSeenDialogue == false)
+            DialoguePrinter.StartDialogue("unit management 1");
     }
 
     public void StartDialogue(string title)

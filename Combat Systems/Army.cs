@@ -429,4 +429,76 @@ public class Army : MonoBehaviour
     {
         if (deck) deck.DrawCard(v);
     }
+    public ArmySaveData ExportArmySaveData()
+    {
+        return ExportArmySaveData(new ArmySaveData());
+    }
+
+    public T ExportArmySaveData<T>(T data) where T : ArmySaveData
+    {
+        data.generationList = generationList ? generationList.name : null;
+
+        data.defeated = defeated;
+        data.commandPoints = commandPoints;
+        data.knockOutsThisGame = knockOutsThisGame;
+
+        data.inventory = inventory.ExportSaveData();
+        data.deck = deck ? deck.ExportSaveData() : null;
+
+        foreach (var hero in party)
+            data.party.Add(hero.ExportSaveData());
+
+        foreach (var unit in units)
+            data.units.Add(unit.ExportSaveData(party));
+
+        return data;
+    }
+    public void LoadArmySaveData(ArmySaveData data)
+    {
+        generationList = string.IsNullOrEmpty(data.generationList) ? null : MapNodeData.GetArmyAsset(data.generationList);
+
+        if (generationList)
+            team = generationList.GetTeam();
+
+        defeated = data.defeated;
+        commandPoints = data.commandPoints;
+        knockOutsThisGame = data.knockOutsThisGame;
+
+        party.Clear();
+        units.Clear();
+
+        foreach (var entry in data.party)
+        {
+            Hero hero = new();
+            hero.LoadSaveData(entry, team);
+            party.Add(hero);
+        }
+
+        foreach (var entry in data.units)
+        {
+            Unit unit = new();
+            unit.LoadSaveData(entry, party, team);
+            units.Add(unit);
+        }
+
+        inventory.LoadSaveData(data.inventory);
+
+        if (data.deck != null)
+            deck.LoadSaveData(data.deck, this);
+    }
+}
+[System.Serializable]
+public class ArmySaveData
+{
+    public string generationList;
+
+    public bool defeated;
+    public int commandPoints;
+    public int knockOutsThisGame;
+
+    public List<HeroSaveData> party = new();
+    public List<UnitSaveData> units = new();
+
+    public InventorySaveData inventory;
+    public DeckSaveData deck;
 }

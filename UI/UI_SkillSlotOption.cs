@@ -111,4 +111,9 @@ public class UI_SkillSlotOption : ComponentLoader
     {
         DialoguePrinter.StartDialogue(title);
     }
+    public void BUTTON_Tutorial(string title)
+    {
+        if (SettingsMenu.SkipSeenDialogue == false)
+            DialoguePrinter.StartDialogue(title);
+    }
 }

@@ -1,5 +1,3 @@
-using System;
-using System.Runtime.InteropServices.WindowsRuntime;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -32,9 +30,13 @@ public class TurnManager : StateMachine
     }
     private void Start()
     {
+        if (GameManager.IsLoadingEncounter)
+            return;
+
         Round = 0;
         ChangeState(introduction);
     }
+
     public static void NextTurn()
     {
         if (HexWalker.BattleInProgress)
@@ -122,4 +124,27 @@ static void TickTurn()
     {
         return EnemyArmyManager.CurrentTurnArmy() == check;
     }
+    public static TurnSaveData ExportSaveData()
+    {
+        return new TurnSaveData()
+        {
+            round = Round,
+            turnIndex = turnIndex
+        };
+    }
+    public static void LoadSaveData(TurnSaveData data)
+    {
+        Round = data.round;
+        turnIndex = data.turnIndex;
+    }
+    public static void ResumeGame()
+    {
+        instance.ChangeState(instance.mainPhase);
+    }
+}
+[System.Serializable]
+public class TurnSaveData
+{
+    public int round;
+    public int turnIndex;
 }

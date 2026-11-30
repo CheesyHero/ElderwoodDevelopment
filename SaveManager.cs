@@ -14,13 +14,15 @@ public static class SaveManager
 
     public static void Save<T>(string fileName, T data)
     {
-        Directory.CreateDirectory(SaveDirectory);
+        string path = GetPath(fileName);
+
+        Directory.CreateDirectory(Path.GetDirectoryName(path));
 
         string json = JsonConvert.SerializeObject(data, Formatting.Indented);
 
-        File.WriteAllText(GetPath(fileName), json);
+        File.WriteAllText(path, json);
 
-        Debug.Log($"[SaveManager] Saved: {GetPath(fileName)}");
+        Debug.Log($"[SaveManager] Saved: {path}");
     }
 
     public static T Load<T>(string fileName)

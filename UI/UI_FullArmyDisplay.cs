@@ -35,7 +35,7 @@ public class UI_FullArmyDisplay : MonoBehaviour
     {
         yield return new WaitForSeconds(1f);
 
-        if (FlagManager.ContainsFlag("tavern complete") == false)
+        if (FlagManager.ContainsFlag("tavern complete") == false && SettingsMenu.SkipSeenDialogue == false)
             DialoguePrinter.StartDialogue("tavern intro 1");
 
         else
@@ -124,7 +124,9 @@ public class UI_FullArmyDisplay : MonoBehaviour
             {
                BannerArray.PrintReport( $"Cannot add {next} to CurrentUnit: unit is at max ({CurrentUnit.maxPlacements})." );
 
-                DialoguePrinter.StartDialogue("unit max limit 1");
+                if (SettingsMenu.SkipSeenDialogue == false)
+                    DialoguePrinter.StartDialogue("unit max limit 1");
+
                 return;
             }
         }
