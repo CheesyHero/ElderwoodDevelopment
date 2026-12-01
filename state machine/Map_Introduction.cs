@@ -16,6 +16,9 @@ public class Map_Introduction : State
     public override void Enter()
     {
         clock = Time.time;
+
+        if (TurnManager.Turn >= 0)
+            TurnManager.TickBack(1);
     }
 
     public override void Exit()

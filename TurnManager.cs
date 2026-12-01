@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -139,7 +140,12 @@ static void TickTurn()
     }
     public static void ResumeGame()
     {
-        instance.ChangeState(instance.mainPhase);
+        instance.ChangeState(instance.introduction);
+    }
+
+    public static void TickBack(int v)
+    {
+        turnIndex--;
     }
 }
 [System.Serializable]

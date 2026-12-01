@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Audio;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public class SettingsMenu : MonoBehaviour
@@ -452,8 +453,14 @@ public class SettingsMenu : MonoBehaviour
         SaveSettings();
     }
 
+    public void SaveQuit()
+    {
+        GameManager.SaveGame(SceneManager.GetActiveScene().buildIndex);
+        SceneChanger.ChangeScenes(0);
+    }
     public void GiveUp()
     {
+        GameManager.ArchiveSave();
         SceneChanger.ChangeScenes(0);
     }
 }

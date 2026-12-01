@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -34,7 +35,7 @@ public class GameManager : Army
         } 
     }
 
-    /*
+    
     private void Update()
     {
         if (Input.GetKeyDown(KeyCode.Backspace))
@@ -49,7 +50,7 @@ public class GameManager : Army
         if (Input.GetKeyDown(KeyCode.F10))
             SaveManager.OpenSaveDirectory();
     }
-    */
+    
 
     public static ArmyGenerator GetRandomOpponent()
     {
@@ -175,11 +176,14 @@ public class GameManager : Army
 
         pendingSave = data.encounter != null ? data : null;
 
+        SceneManager.sceneLoaded -= OnEncounterSceneLoaded;
+
         if (pendingSave != null)
             SceneManager.sceneLoaded += OnEncounterSceneLoaded;
 
         SceneChanger.ChangeScenes(data.sceneIndex);
     }
+
     private static void OnEncounterSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         if (scene.buildIndex != pendingSave.sceneIndex)
@@ -194,21 +198,23 @@ public class GameManager : Army
         // Allow scene objects to complete initialization.
         yield return null;
 
-        EncounterSaveData data = pendingSave.encounter;
+        EncounterSaveData data = pendingSave?.encounter;
+        if (data != null)
+        { 
+            EnemyArmyManager.LoadSaveData(data.enemyArmies);
 
-        EnemyArmyManager.LoadSaveData(data.enemyArmies);
+            HexTile.LoadAllTiles(data.tiles);
 
-        HexTile.LoadAllTiles(data.tiles);
+            HexWalker.LoadAllWalkers(data.walkers);
 
-        HexWalker.LoadAllWalkers(data.walkers);
+            TurnManager.LoadSaveData(data.turn);
 
-        TurnManager.LoadSaveData(data.turn);
+            pendingSave = null;
 
-        pendingSave = null;
+            TurnManager.ResumeGame();
 
-        TurnManager.ResumeGame();
-
-        Debug.Log("[GameManager] Encounter restored.");
+            Debug.Log("[GameManager] Encounter restored.");
+        }
     }
 
     public static void DeleteSave()
@@ -251,9 +257,12 @@ public class GameManager : Army
         data.runMap = runMap.ExportSaveData();
         data.flags = FlagManager.ExportPermanantFlags();
 
-        data.sceneIndex = sceneOverride >= 0 ? sceneOverride : SceneManager.GetActiveScene().buildIndex;
+        int currentScene = SceneManager.GetActiveScene().buildIndex;
 
-        if (EnemyArmyManager.manager && sceneOverride < 0)
+        data.sceneIndex = sceneOverride >= 0 ? sceneOverride : currentScene;
+
+        // Save encounter data if saving the current encounter scene.
+        if (EnemyArmyManager.manager && data.sceneIndex == currentScene)
         {
             data.encounter = new EncounterSaveData()
             {
@@ -262,6 +271,8 @@ public class GameManager : Army
                 tiles = HexTile.ExportAllTiles(),
                 turn = TurnManager.ExportSaveData()
             };
+
+            Debug.Log($"[SAVE] Encounter exported: {data.encounter.walkers.Length} walkers, {data.encounter.tiles.Length} tiles.");
         }
 
         return data;
