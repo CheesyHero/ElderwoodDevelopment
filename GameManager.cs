@@ -16,7 +16,7 @@ public class GameManager : Army
     public int level = 0;
     public World currentWorld; 
     public RunMapData runMap; 
-    public MapNodeData lastNode; 
+    public MapNodeData lastNode;
 
     protected override void Awake()
     {
@@ -26,16 +26,16 @@ public class GameManager : Army
         {
             manager = this;
             DontDestroyOnLoad(gameObject);
+
+            FlagManager.LoadProfile();
+
             base.Awake();
 
             if (runMap.seed == 0 && currentWorld)
                 SetNewWorld(currentWorld);
+        }
+    } 
 
-            SettingsMenu.LoadPlayerPrefs();
-        } 
-    }
-
-    
     private void Update()
     {
         if (Input.GetKeyDown(KeyCode.Backspace))
@@ -255,7 +255,7 @@ public class GameManager : Army
         data.lastNodeID = lastNode.id;
 
         data.runMap = runMap.ExportSaveData();
-        data.flags = FlagManager.ExportPermanantFlags();
+        data.flags = FlagManager.ExportTempFlags();
 
         int currentScene = SceneManager.GetActiveScene().buildIndex;
 
@@ -285,7 +285,7 @@ public class GameManager : Army
         currentWorld = GetWorldAsset(data.currentWorld);
 
         // Restore Flags
-        FlagManager.LoadPermanantFlags(data.flags);
+        FlagManager.LoadTempFlags(data.flags);
 
         // Restore Run Map
         runMap = new();

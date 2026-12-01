@@ -137,9 +137,8 @@ public class MapNode : MonoBehaviour
         if (data.completed) return;
 
         GameManager.LoadNewEncounter(data);
-        SceneChanger.ChangeScenes(data.sceneIndex);
-
         GameManager.SaveGame(data.sceneIndex);
+        SceneChanger.ChangeScenes(data.sceneIndex);
     }
 }
 
