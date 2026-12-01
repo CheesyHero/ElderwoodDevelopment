@@ -46,6 +46,8 @@ public class ShopCardViewer : CardViewer
         else Debug.Log($"Player has insuffecient funds : {GameManager.Inventory.GetMoney()} / {card.cost}");
 
         LoadCommand(null);
+
+        GameManager.SaveGame();
     }
 
     public override void LoadCommand(CommandCard card)

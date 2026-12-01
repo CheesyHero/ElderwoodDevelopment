@@ -63,6 +63,8 @@ public class TurnManager : StateMachine
             BannerArray.PrintReport($"{currentTurn.team} : Turn Start! (round {Round})");
             CameraController.MoveToPoint(currentTurn.GetTurnPoint(), false);
         }
+
+        GameManager.SaveGame();
     }
 static void TickTurn()
 {

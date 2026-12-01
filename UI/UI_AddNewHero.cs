@@ -64,6 +64,8 @@ public class UI_AddNewHero : ComponentLoader
         GameManager.CurrentEncounter.recruits[loadIndex] = null;
 
         if (print) BannerArray.PrintReport($"{lastHero} has joined your Guild!");
+
+        GameManager.SaveGame();
     }
     private void Start()
     {

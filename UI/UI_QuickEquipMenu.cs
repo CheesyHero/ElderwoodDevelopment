@@ -35,7 +35,7 @@ public class UI_QuickEquipMenu : MonoBehaviour
 
     public static void Commit(Hero hero)
     {
-        Equipment equip = InventoryManager.picked.item as Equipment; 
+        Equipment equip = InventoryManager.picked.item as Equipment;
         if (hero == null || !instance || !equip) return;
 
         Item oldItem = null;
@@ -45,7 +45,7 @@ public class UI_QuickEquipMenu : MonoBehaviour
             oldItem = hero.equipment.weapon;
             hero.equipment.weapon = equip as Weapon;
         }
-        if(equip is Armor)
+        else if (equip is Armor)
         {
             oldItem = hero.equipment.armor;
             hero.equipment.armor = equip as Armor;
@@ -76,13 +76,15 @@ public class UI_QuickEquipMenu : MonoBehaviour
             }
         }
 
-        GameManager.Inventory.AddItem(oldItem); // old item 
-        GameManager.Inventory.RemoveItem(equip); // new item
+        GameManager.Inventory.AddItem(oldItem);
+        GameManager.Inventory.RemoveItem(equip);
         BannerArray.PrintReport($"{hero.characterName} has equipped {equip.itemName}.");
 
         ActiveMenu.CloseByID("Quick Equip");
 
         if (instance)
             instance.inventoryGroup.LoadInventory();
+
+        GameManager.SaveGame();
     }
 }

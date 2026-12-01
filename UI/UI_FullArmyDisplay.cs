@@ -30,6 +30,8 @@ public class UI_FullArmyDisplay : MonoBehaviour
     {
         LoadPlayerArmy();
         StartCoroutine(Wait1Frame());
+
+        GameManager.SaveGame();
     }
     IEnumerator Wait1Frame()
     {
