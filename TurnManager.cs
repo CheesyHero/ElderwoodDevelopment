@@ -44,6 +44,8 @@ public class TurnManager : StateMachine
             return;
 
         TickTurn();
+        HexWalker.ClearUndoHistory();
+
         Army currentTurn = EnemyArmyManager.AllArmies[turnIndex];
         if (currentTurn == null) //skip until next
         {

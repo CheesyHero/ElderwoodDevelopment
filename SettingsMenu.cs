@@ -212,11 +212,16 @@ public class SettingsMenu : MonoBehaviour
 
     private void ApplyVolume(string parameter, float value)
     {
-        float decibels = value <= 0f
-            ? -80f
-            : Mathf.Log10(value) * 20f;
+        ApplyVolume(audioMixer, parameter, value);
+    }
 
-        audioMixer.SetFloat(parameter, decibels);
+    private static void ApplyVolume(AudioMixer mixer, string parameter, float value)
+    {
+        value = Mathf.Clamp01(value);
+
+        float decibels = value <= 0f ? -80f : Mathf.Log10(value) * 20f;
+
+        mixer.SetFloat(parameter, decibels);
     }
 
     private void ApplyAudio()
@@ -462,5 +467,74 @@ public class SettingsMenu : MonoBehaviour
     {
         GameManager.ArchiveSave();
         SceneChanger.ChangeScenes(0);
+    }
+
+    public static void LoadPlayerPrefs()
+    {
+        AudioMixer mixer = Resources.Load<AudioMixer>("Main");
+
+        // Display
+        int display = Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "DisplayMode", 1), 0, 2);
+
+        FullScreenMode mode = display switch
+        {
+            0 => FullScreenMode.ExclusiveFullScreen,
+            1 => FullScreenMode.FullScreenWindow,
+            _ => FullScreenMode.Windowed
+        };
+
+        Resolution native = Screen.currentResolution;
+
+        int width = PlayerPrefs.GetInt(Prefix + "ResolutionWidth", native.width);
+        int height = PlayerPrefs.GetInt(Prefix + "ResolutionHeight", native.height);
+
+        if (mode == FullScreenMode.FullScreenWindow)
+        {
+            width = native.width;
+            height = native.height;
+        }
+
+        Screen.SetResolution(width, height, mode);
+
+        // Frame Rate
+        bool sync = PlayerPrefs.GetInt(Prefix + "VSync", 1) == 1;
+        int frameRate = PlayerPrefs.GetInt(Prefix + "FrameRate", 1);
+
+        QualitySettings.vSyncCount = sync ? 1 : 0;
+
+        Application.targetFrameRate = sync ? -1 : frameRate switch
+        {
+            0 => 30,
+            1 => 60,
+            2 => 120,
+            _ => -1
+        };
+
+        // Audio
+        ApplyVolume(mixer, "MasterVolume", PlayerPrefs.GetFloat(Prefix + "Master", 1f));
+        ApplyVolume(mixer, "MusicVolume", PlayerPrefs.GetFloat(Prefix + "Music", 1f));
+        ApplyVolume(mixer, "SFXVolume", PlayerPrefs.GetFloat(Prefix + "SFX", 1f));
+
+        // Gameplay
+        BattleSpeed = PlayerPrefs.GetInt(Prefix + "BattleSpeed", 0) switch
+        {
+            1 => 1.5f,
+            2 => 2f,
+            _ => 1f
+        };
+
+        DialogueCharacterDelay = PlayerPrefs.GetInt(Prefix + "DialogueSpeed", 1) switch
+        {
+            0 => 0.06f,
+            2 => 0f,
+            _ => 0.03f
+        };
+
+        SkipSeenDialogue = PlayerPrefs.GetInt(Prefix + "SkipSeen", 0) == 1;
+
+        // Accessibility
+        ScreenShakeEnabled = PlayerPrefs.GetInt(Prefix + "ScreenShake", 1) == 1;
+        ReducedFlashing = PlayerPrefs.GetInt(Prefix + "ReducedFlashing", 0) == 1;
+        SlowdownOnHitEnabled = PlayerPrefs.GetInt(Prefix + "Slowdown", 0) == 1;
     }
 }

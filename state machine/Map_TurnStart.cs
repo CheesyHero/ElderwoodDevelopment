@@ -19,7 +19,7 @@ public class Map_TurnStart : State
 
 
         // start tutorial Hello World
-        if (SettingsMenu.SkipSeenDialogue == false)
+        if (SettingsMenu.SkipSeenDialogue == true)
             return;
 
         if(GameManager.CurrentEncounter.depth == 0)

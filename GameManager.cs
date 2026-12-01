@@ -1,6 +1,4 @@
-using System.Collections;
-using System.Collections.Generic;
-using Unity.VisualScripting;
+using System.Collections; 
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -32,6 +30,8 @@ public class GameManager : Army
 
             if (runMap.seed == 0 && currentWorld)
                 SetNewWorld(currentWorld);
+
+            SettingsMenu.LoadPlayerPrefs();
         } 
     }
 

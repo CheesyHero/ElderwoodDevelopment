@@ -19,7 +19,8 @@ public class HexTile : Selectable
     public static HexTile[] AllTiles { get { return all.ToArray(); } }
     [Header("Tile Attributes")]
     public Enum_HexTile_Type type;
-    public Team owner = new();
+    public Team owner = new(); 
+    private Team lastOwner;
     private HexWalker current;
     public HexWalker CurrentUnit { get { return current; } }
 
@@ -121,21 +122,22 @@ public class HexTile : Selectable
 
         current = null;
         ChangeState(Enum_Selection_State.none);
-    } 
+    }
     //////////////////
     public override void OnHighlightEnter()
     {
-        if (current)
+        if (current && current.PlayerVisible())
             current.OnHighlightEnter();
-        else
-            base.OnHighlightEnter();
+
+        else base.OnHighlightEnter();
     }
+
     public override void OnHighlightExit()
     {
-        if (current)
+        if (current && current.PlayerVisible())
             current.OnHighlightExit();
-        else
-            base.OnHighlightExit();
+
+        else base.OnHighlightExit();
     }
     public override void OnSelection()
     {
@@ -187,17 +189,21 @@ public class HexTile : Selectable
         else return GetClosestAdjacentInDirection(other.transform.position);
     }
     public virtual void Capture(Army army, bool broadcast)
-    { 
+    {
         if (army == null || owner == army.team) return;
 
+        lastOwner = owner;
         owner = army.team;
 
         if (!broadcast) return;
 
         if ((int)type >= 20)
+        {
+            HexWalker.ClearUndoHistory();
             CurrentUnit.FatigueDecay();
+        }
 
-        OnChangeOwnership?.Invoke(this); 
+        OnChangeOwnership?.Invoke(this);
         HexCrawlManager.CheckWinner();
     }
     public void Capture(HexWalker unit, bool broadcast)
@@ -290,6 +296,12 @@ public class HexTile : Selectable
 
         return -2;
     }
+    public void RestoreOwner(Team previousOwner)
+    {
+        owner = previousOwner;
+        ChangeState(state);
+    }
+
     public void LoadSaveData(HexTileSaveData data)
     {
         owner = data.ownerIndex switch
