@@ -158,6 +158,8 @@ public class Inventory
     }
     public void GainMoney(int c)
     {
+        PlayerStats.AddTotalMoney(c);
+
         money += c;
 
         PlayMoneySFX();

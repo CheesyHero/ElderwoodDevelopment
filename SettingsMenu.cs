@@ -464,9 +464,10 @@ public class SettingsMenu : MonoBehaviour
         SceneChanger.ChangeScenes(0);
     }
     public void GiveUp()
-    {
-        GameManager.ArchiveSave();
-        SceneChanger.ChangeScenes(0);
+    { 
+        SceneChanger.ChangeScenes(18);
+
+        PlayerStats.AbandonRun();
     }
 
     public static void LoadPlayerPrefs()

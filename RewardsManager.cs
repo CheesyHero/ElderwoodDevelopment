@@ -15,6 +15,7 @@ public class RewardsManager : MonoBehaviour
 
     [Header("Input Values")]
     public int nextScene = 0;
+    public int gameOverScene = 18;
     public int max = 2;
     public int totalRewards = 1;
     public int used = 0;
@@ -134,7 +135,9 @@ public class RewardsManager : MonoBehaviour
         // GameManager.Inventory.GainMoney(grandTotalResult);
 
         FlagManager.AddFlag("First Game", FlagType.permanant);
+
         SceneChanger.ChangeScenes(nextScene);
+
     }
 
     public void ExperienceBonus()

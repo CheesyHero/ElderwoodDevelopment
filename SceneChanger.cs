@@ -21,8 +21,12 @@ public class SceneChanger : MonoBehaviour
         }
     }
 
+    public static bool IsChangingScenes => nextIndex >= 0;
     public static void ChangeScenes(int buildIndex)
     {
+        if (nextIndex >= 0)
+            return;
+
         if (buildIndex == SceneManager.GetActiveScene().buildIndex)
             return;
 
@@ -56,5 +60,10 @@ public class SceneChanger : MonoBehaviour
     public static void ReloadScene()
     {
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    public static void SetResultsEndCard(bool setting)
+    {
+        ResultsEndCardManager.victory = setting;
     }
 }

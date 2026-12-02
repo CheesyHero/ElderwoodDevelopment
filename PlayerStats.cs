@@ -1,5 +1,6 @@
 public static class PlayerStats
 {
+    // Lifetime Statistics
     private static int totalRuns = 0;
     private static int runsCompleted = 0;
     private static int runsFailed = 0;
@@ -7,7 +8,14 @@ public static class PlayerStats
 
     private static int highestWorldReached = 0;
     private static int encountersCompleted = 0;
+    private static int totalMoneyAccumulated = 0;
 
+    // Current Run Statistics
+    private static int runHighestWorld = 0;
+    private static int runEncountersCompleted = 0;
+    private static int runMoneyAccumulated = 0;
+
+    // Lifetime Properties
     public static int TotalRuns => totalRuns;
     public static int RunsCompleted => runsCompleted;
     public static int RunsFailed => runsFailed;
@@ -15,11 +23,19 @@ public static class PlayerStats
 
     public static int HighestWorldReached => highestWorldReached;
     public static int EncountersCompleted => encountersCompleted;
+    public static int TotalMoney => totalMoneyAccumulated;
 
     public static float WinRate => totalRuns > 0 ? (float)runsCompleted / totalRuns : 0f;
 
+    // Current Run Properties
+    public static int RunHighestWorld => runHighestWorld;
+    public static int RunEncountersCompleted => runEncountersCompleted;
+    public static int RunMoney => runMoneyAccumulated;
+
     public static void StartRun()
     {
+        ResetRunStats();
+
         totalRuns++;
         FlagManager.SaveProfile();
     }
@@ -42,19 +58,40 @@ public static class PlayerStats
         FlagManager.SaveProfile();
     }
 
+    public static void ResetRunStats()
+    {
+        runHighestWorld = 0;
+        runEncountersCompleted = 0;
+        runMoneyAccumulated = 0;
+    }
+
     public static void ReachWorld(int world)
     {
-        if (world <= highestWorldReached) return;
+        if (world > runHighestWorld)
+            runHighestWorld = world;
 
-        highestWorldReached = world;
-        FlagManager.SaveProfile();
+        if (world > highestWorldReached)
+        {
+            highestWorldReached = world;
+            FlagManager.SaveProfile();
+        }
     }
 
     public static void CompleteEncounter()
     {
         encountersCompleted++;
+        runEncountersCompleted++;
+
         FlagManager.SaveProfile();
     }
+
+    public static void AddTotalMoney(int add)
+    {
+        totalMoneyAccumulated += add;
+        runMoneyAccumulated += add;
+    }
+
+    // Lifetime Save Data
 
     public static PlayerStatsSaveData ExportSaveData()
     {
@@ -66,7 +103,8 @@ public static class PlayerStats
             runsAbandoned = runsAbandoned,
 
             highestWorldReached = highestWorldReached,
-            encountersCompleted = encountersCompleted
+            encountersCompleted = encountersCompleted,
+            totalMoneyAccumulated = totalMoneyAccumulated
         };
     }
 
@@ -79,6 +117,26 @@ public static class PlayerStats
 
         highestWorldReached = data.highestWorldReached;
         encountersCompleted = data.encountersCompleted;
+        totalMoneyAccumulated = data.totalMoneyAccumulated;
+    }
+
+    // Current Run Save Data
+
+    public static RunStatsSaveData ExportRunSaveData()
+    {
+        return new RunStatsSaveData()
+        {
+            highestWorldReached = runHighestWorld,
+            encountersCompleted = runEncountersCompleted,
+            moneyAccumulated = runMoneyAccumulated
+        };
+    }
+
+    public static void LoadRunSaveData(RunStatsSaveData data)
+    {
+        runHighestWorld = data.highestWorldReached;
+        runEncountersCompleted = data.encountersCompleted;
+        runMoneyAccumulated = data.moneyAccumulated;
     }
 }
 
@@ -92,4 +150,13 @@ public class PlayerStatsSaveData
 
     public int highestWorldReached;
     public int encountersCompleted;
+    public int totalMoneyAccumulated;
+}
+
+[System.Serializable]
+public class RunStatsSaveData
+{
+    public int highestWorldReached;
+    public int encountersCompleted;
+    public int moneyAccumulated;
 }

@@ -1,7 +1,7 @@
 using UnityEngine;
 
 public class UI_EndGame : MonoBehaviour
-{ 
+{
     public GameObject victoryHandle;
     public GameObject defeatHandle;
 
@@ -9,9 +9,17 @@ public class UI_EndGame : MonoBehaviour
     {
         LoadResult();
     }
+
     public void LoadResult()
     {
-        victoryHandle.SetActive(GameManager.Player == HexCrawlManager.Winner);
-        defeatHandle.SetActive(GameManager.Player != HexCrawlManager.Winner);
+        ResultsEndCardManager.victory = GameManager.Player == HexCrawlManager.Winner;
+
+        victoryHandle.SetActive(ResultsEndCardManager.victory);
+        defeatHandle.SetActive(!ResultsEndCardManager.victory);
+
+        if (ResultsEndCardManager.victory == false)
+            PlayerStats.FailRun();
+
+        else PlayerStats.CompleteEncounter();
     }
 }

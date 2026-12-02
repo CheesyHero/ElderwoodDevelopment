@@ -68,12 +68,16 @@ public class GameManager : Army
         {
             // PLAYER WINS!
             Debug.LogWarning("GAME OVER");
-            ArchiveSave();
+            SceneChanger.ChangeScenes(18); // 18 is results screen
+
+            PlayerStats.CompleteRun();
         }
         else
         {
             // Generate next level
             SetNewWorld(Player.currentWorld.nextWorld);
+
+            PlayerStats.ReachWorld(Player.currentWorld.difficulty);
         }
 
         Player.defeated = false; 
@@ -134,6 +138,8 @@ public class GameManager : Army
 
         DeleteSave();
 
+        PlayerStats.ResetRunStats();
+
         Player.defeated = false;
 
         Player.party.Clear();
@@ -152,6 +158,7 @@ public class GameManager : Army
 
         FlagManager.ClearTemporaryFlags();
 
+        PlayerStats.StartRun();
         SaveGame(1);
 
         SceneChanger.ChangeScenes(!FlagManager.ContainsFlag("First Game") ? 2 : 1);
@@ -164,6 +171,8 @@ public class GameManager : Army
         if (IsLoadingEncounter) return;
 
         SaveManager.Save("run", Player.ExportSaveData(sceneOverride));
+
+        FlagManager.SaveProfile();
     }
 
     public static void LoadGame()
@@ -255,7 +264,8 @@ public class GameManager : Army
         data.lastNodeID = lastNode.id;
 
         data.runMap = runMap.ExportSaveData();
-        data.flags = FlagManager.ExportTempFlags();
+        data.flags = FlagManager.ExportTempFlags(); 
+        data.runStats = PlayerStats.ExportRunSaveData();
 
         int currentScene = SceneManager.GetActiveScene().buildIndex;
 
@@ -291,6 +301,7 @@ public class GameManager : Army
         runMap = new();
         runMap.LoadSaveData(data.runMap);
         lastNode = runMap.GetNode(data.lastNodeID);
+        PlayerStats.LoadRunSaveData(data.runStats);
 
         // Restore Player Army
         LoadArmySaveData(data);
@@ -308,10 +319,10 @@ public class GameManager : Army
     }
 }
 
-[System.Serializable]
+[System.Serializable] 
 public class GameSaveData : ArmySaveData
 {
-    public int version = 2;
+    public int version = 3;
 
     // Run Management
     public int level;
@@ -325,8 +336,11 @@ public class GameSaveData : ArmySaveData
     // Game Systems
     public RunMapSaveData runMap;
 
-    // Permanent Flags
+    // Temporary Flags
     public string[] flags;
+
+    // Run Statistics
+    public RunStatsSaveData runStats = new();
 }
 [System.Serializable]
 public class EncounterSaveData
