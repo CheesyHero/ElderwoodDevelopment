@@ -19,7 +19,9 @@ public enum Enum_BattleEffect_Effects
     shatter = 60,
     redirect = 80,
     banish = 85,
+
     counterspell = 100,
+    insertIntoTurnOrder = 101,
 
     copy = 200,
 }
@@ -139,6 +141,10 @@ public class BattleEffect
 
             case Enum_BattleEffect_Effects.counterspell:
                 RemoveSkillOnStack(target);
+                break;
+
+            case Enum_BattleEffect_Effects.insertIntoTurnOrder:
+                AddToTurnOrder(source, target);
                 break;
 
             case Enum_BattleEffect_Effects.banish:
@@ -586,5 +592,10 @@ public class BattleEffect
         // GameObject.Destroy(target.gameObject, 6);
 
         Debug.Log($"BANISHMENT : {source} has banished {target}, removing them from combat.");
+    }
+     
+    public void AddToTurnOrder(BattleCombatant source, BattleCombatant target)
+    {
+        AutoBattleManager.AddHeroToTurnOrder(target); 
     }
 }

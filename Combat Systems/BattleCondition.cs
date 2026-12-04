@@ -37,6 +37,7 @@ public enum Enum_BattleCondition_Conditions
     moveContainsStatusEffect = 32,
 
     isLeader = 35,
+    hasKeyword = 36,
 
     actionsUsed = 40, 
     reactionsUsed = 41, 
@@ -214,6 +215,8 @@ public class BattleCondition
                 Calculate(move != null &&
                     move.HasEffect(Enum_BattleEffect_Effects.applyStatusCondition)? 1 : 0),
 
+            Enum_BattleCondition_Conditions.hasKeyword => HasKeyword(target),
+
             _ => false,
         };
     }
@@ -248,5 +251,19 @@ public class BattleCondition
             else if(next.IsAlive) count++;
         }
         return count;
+    }
+
+    private bool HasKeyword(BattleCombatant target)
+    {
+        Enum_HeroClass_Tags keyword = (Enum_HeroClass_Tags)(int)value;
+
+        bool exists = target.hero.heroClass.tags.Contains(keyword);
+
+        return comparison switch
+        {
+            Enum_BattleCondition_Comparison.equalTo => exists,
+            Enum_BattleCondition_Comparison.notEqual => !exists,
+            _ => false
+        };
     }
 }

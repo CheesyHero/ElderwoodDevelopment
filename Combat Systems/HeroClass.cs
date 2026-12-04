@@ -1,11 +1,21 @@
-using JetBrains.Annotations;
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 public enum Enum_HeroClass_Tags
 {
-    rogue, warrior, mage, bard, cleric, support, tank, flying, ranged, melee, aquatic, undead, assassin,
+    rogue = 0, 
+    warrior = 1, 
+    mage = 2, 
+    bard = 3, 
+    cleric = 4, 
+    support = 5, 
+    tank = 6, 
+    flying = 7, 
+    ranged = 8, 
+    melee = 9, 
+    aquatic = 10, 
+    undead = 11, 
+    assassin = 12,
 }
 
 [CreateAssetMenu(fileName = "New Class", menuName = "NMD/RPG/Class", order = 5)]

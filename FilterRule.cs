@@ -75,6 +75,9 @@ public enum FilterRuleType
 
    ContainsStatusCondition = 400,
    LacksStatusCondition = 401,
+
+    ContainsKeyword = 410,
+    LacksKeyword = 411, 
 }
 public enum E_MoveFilterMode
 {
@@ -275,6 +278,9 @@ public class FilterRule
                 (owner != null && CurrentMana(owner) < value)
                     ? list : new List<BattleCombatant>(0),
 
+            FilterRuleType.ContainsKeyword => FilterByKeyword(list, true),
+
+            FilterRuleType.LacksKeyword => FilterByKeyword(list, false),
 
             _ => list,
         };
@@ -442,6 +448,9 @@ public class FilterRule
             FilterRuleType.OwnerManaCurrentUnderValue =>
                 $"User current {Attributes.PrintAttributeName(Enum_HeroAttributes.mana)} <color=#d679ed>below</color> <color=#ffa721>{v}</color>",
 
+            FilterRuleType.ContainsKeyword => $"Target <color=#fce37e>has</color> {PrintKeyword()}",
+
+            FilterRuleType.LacksKeyword => $"Target <color=#d679ed>lacks</color> {PrintKeyword()}",
 
             _ =>
                 "Unknown filter rule",
@@ -803,4 +812,15 @@ public class FilterRule
     List<BattleCombatant> FilterCurrentManaUnder(List<BattleCombatant> list, float threshold)
         => list.Where(c => c != null && CurrentMana(c) < threshold).ToList();
 
+    private List<BattleCombatant> FilterByKeyword(List<BattleCombatant> list, bool contains)
+    {
+        Enum_HeroClass_Tags keyword = (Enum_HeroClass_Tags)Mathf.RoundToInt(value);
+
+        return list.Where(c => c.hero.heroClass.tags.Contains(keyword) == contains).ToList();
+    }
+    private string PrintKeyword()
+    {
+        string keyword = ((Enum_HeroClass_Tags)Mathf.RoundToInt(value)).ToString();
+        return $"<color=#95edf0><b>{char.ToUpper(keyword[0]) + keyword.Substring(1)}</b></color> keyword";
+    }
 }

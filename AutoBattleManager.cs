@@ -164,7 +164,7 @@ public class AutoBattleManager : StateMachine
         }
 
         currentTurn = null;
-        Manager.ChangeState("round_end");
+        Manager.ChangeState("round_end"); 
     }
 
 
@@ -369,5 +369,10 @@ public class AutoBattleManager : StateMachine
         }
 
         else return false;
+    } 
+
+    public static void AddHeroToTurnOrder(BattleCombatant hero)
+    {
+        TurnOrder.Insert(0, hero); 
     }
 }

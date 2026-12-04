@@ -1,5 +1,5 @@
-
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -36,13 +36,12 @@ public class BattleParticleController : MonoBehaviour
 
     private ParticleSystem particles;
     private Action onComplete;
-    private bool completed;
 
     private static readonly List<BattleParticleController> activeParticles = new();
 
     private void Awake()
     {
-        if (!particles) particles = GetComponent<ParticleSystem>();
+        particles = GetComponent<ParticleSystem>();
         if (!audioSource) audioSource = GetComponent<AudioSource>();
 
         transform.position += offset;
@@ -56,7 +55,7 @@ public class BattleParticleController : MonoBehaviour
 
     private void OnDisable()
     {
-        CancelInvoke();
+        StopAllCoroutines();
         activeParticles.Remove(this);
     }
 
@@ -67,37 +66,50 @@ public class BattleParticleController : MonoBehaviour
 
     public void Play(Action complete = null)
     {
-        CancelInvoke();
+        StopAllCoroutines();
 
         onComplete = complete;
-        completed = false;
+
+        StartCoroutine(DelayRoutine());
+    }
+
+    private IEnumerator DelayRoutine()
+    {
+        var main = particles.main;
+        main.stopAction = ParticleSystemStopAction.None;
+
+        particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+        if (audioSource)
+            audioSource.Stop();
 
         if (delay > 0f)
-            Invoke(nameof(StartParticles), delay);
-        else
-            StartParticles();
+            yield return new WaitForSeconds(delay);
+
+        StartCoroutine(PlaybackRoutine());
     }
 
-    private void StartParticles()
+    private IEnumerator PlaybackRoutine()
     {
-        if (particles) particles.Play();
-        if (audioSource && audioSource.clip) audioSource.Play();
+        particles.Play(true);
 
-        Invoke(nameof(Complete), Mathf.Max(0f, triggerTime));
-    }
+        if (audioSource && audioSource.clip)
+            audioSource.Play();
 
-    private void Complete()
-    {
-        if (completed) return;
+        if (triggerTime > 0f)
+            yield return new WaitForSeconds(triggerTime);
 
-        completed = true;
+        var main = particles.main;
+        main.stopAction = ParticleSystemStopAction.Destroy;
 
         Action callback = onComplete;
         onComplete = null;
 
         callback?.Invoke();
 
-        //Destroy(gameObject);
+        // If the particles finished before the trigger time,
+        // destroy the object since the stop event already passed.
+        Destroy(gameObject, 3f);
     }
 
     public static bool HasActiveParticles()
