@@ -111,14 +111,14 @@ public class BattleUnit : MonoBehaviour
         return tiles[x][y];
     }
 
-    public void CreateCopy(BattleCombatant target, float copyStats = 0.5f)
+    public BattleCombatant CreateCopy(BattleCombatant target, float copyStats = 0.5f)
     {
         Debug.Log($"Attempting to create a new hero : Copy of {target.name}");
 
         Hero copy = target.hero.Copy();
 
         Debug.Log($"Attempting to create a new hero : Copy of {copy.characterName}");
-        BattleCombatant spawn = CreateMinion(copy);
+        BattleCombatant spawn = CreateMinion(copy, true);
 
         spawn.actionPoints = target.actionPoints;
         spawn.reactionPoints = target.reactionPoints;
@@ -136,9 +136,11 @@ public class BattleUnit : MonoBehaviour
         spawn.actionPoints = Mathf.CeilToInt((float)target.actionPoints * copyStats);
         spawn.reactionPoints = Mathf.FloorToInt((float)target.reactionPoints * copyStats);
 
-        minionRack.PlaceCombatantOnNextTile(spawn); 
+        // minionRack.PlaceCombatantOnNextTile(spawn);
+
+        return spawn;
     }
-    public BattleCombatant CreateMinion(Hero minionHero)
+    public BattleCombatant CreateMinion(Hero minionHero, bool placeOnRack = true)
     {
         if (minionHero == null || combatantPrefab == null) return null;
         if (minions.Count >= 4) return null;
@@ -151,7 +153,8 @@ public class BattleUnit : MonoBehaviour
         minionActor.Initialize();
         minions.Add(minionActor);
 
-        Debug.Log($"Created new minion : {minionActor.name}");
+        if (placeOnRack)
+            minionRack.PlaceCombatantOnNextTile(minionActor);
 
         return minionActor;
     }

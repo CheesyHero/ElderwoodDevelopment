@@ -3,6 +3,7 @@ using UnityEngine.UI;
 using TMPro;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 public class HeroEndCardLoader : MonoBehaviour
 {
@@ -19,7 +20,7 @@ public class HeroEndCardLoader : MonoBehaviour
         text.text += $"<size=32><color=#FFE5B4><b>{hero.characterName}</b></color></size>\n";
         text.text += "<size=24>";
 
-        foreach (var stat in records)
+        foreach (var stat in records.OrderByDescending(s => s.Value * GetStatWeight(s.Key)).Take(3))
             text.text += $"<color=#FFD700><b>{stat.Value:N0}</b></color> <color=#DDDDDD>{stat.Key.ToLower()}</color>\n";
 
         text.text = text.text.TrimEnd() + "</size>";
@@ -58,5 +59,20 @@ public class HeroEndCardLoader : MonoBehaviour
     {
         if (materialInstance)
             Destroy(materialInstance);
+    }
+
+    private static readonly Dictionary<string, float> statWeights = new(System.StringComparer.OrdinalIgnoreCase)
+{
+    { "damage dealt", 1f },
+    { "damage taken", 0.5f },
+    { "healing done", 1f },
+    { "enemies defeated", 100f },
+    { "battles won", 150f },
+    { "bases captured", 300f }
+};
+
+    private float GetStatWeight(string stat)
+    {
+        return statWeights.TryGetValue(stat, out float weight) ? weight : 1f;
     }
 }

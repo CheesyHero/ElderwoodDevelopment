@@ -2,9 +2,9 @@
 public static class LifetimeStatisticWriter
 {
     public static void WriteStatistic(Hero hero, BattleEvent e)
-    {
-        bool isSource = e.source.hero == hero;
-        bool isOwner = e.owner.hero == hero;
+    { 
+        bool isSource = e?.source != null && e?.source.hero == hero;
+        bool isOwner = e?.owner != null && e?.owner.hero == hero;
         bool isTarget = false;
 
         foreach (var combatant in e.targets)

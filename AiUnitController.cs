@@ -318,9 +318,9 @@ public class AiUnitController : HexWalker
     {
         if (!forcedEvasive || Parent == null || Parent.Leader() == null) return;
 
-        if (Parent.GetTotalHealthPercent() > 0.5f && Parent.Leader().health.IsAlive)
+        if (Parent.GetTotalHealthPercent() > 0.65f && Parent.Leader().health.IsAlive)
         {
-            controllerMode = lastMode;
+            controllerMode = Army.homeBase == CurrentTile ? Enum_AI_Contoller_Modes.defender : lastMode;
             forcedEvasive = false;
         }
     }

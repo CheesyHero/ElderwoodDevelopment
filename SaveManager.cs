@@ -15,11 +15,9 @@ public static class SaveManager
     public static void Save<T>(string fileName, T data)
     {
         string path = GetPath(fileName);
-
         Directory.CreateDirectory(Path.GetDirectoryName(path));
 
         string json = JsonConvert.SerializeObject(data, Formatting.Indented);
-
         File.WriteAllText(path, json);
 
         Debug.Log($"[SaveManager] Saved: {path}");
@@ -31,7 +29,6 @@ public static class SaveManager
             return default;
 
         string json = File.ReadAllText(GetPath(fileName));
-
         return JsonConvert.DeserializeObject<T>(json);
     }
 
@@ -48,7 +45,11 @@ public static class SaveManager
 
     public static void OpenSaveDirectory()
     {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        Debug.LogWarning("Save directory is stored in browser storage.");
+#else
         Directory.CreateDirectory(SaveDirectory);
         Application.OpenURL(SaveDirectory);
+#endif
     }
 }

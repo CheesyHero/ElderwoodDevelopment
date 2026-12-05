@@ -344,6 +344,13 @@ public class HexTile : Selectable
     public void RestoreOccupant(HexWalker walker)
     {
         current = walker;
+    } 
+    public int GetTerrainCost(HexWalker unit)
+    {
+        Hero leader = unit.Parent.Leader();
+        LeaderTraits traits = leader != null ? leader.heroClass.leaderTraits : new();
+
+        return traits.ContainsUnfavoredType(type) ? 2 : 1;
     }
 }
 [Serializable]

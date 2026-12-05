@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -7,7 +8,13 @@ public class SceneMusic : MonoBehaviour
     public AudioSource AudioSource { get; private set; }
     public AudioClip[] songs;
 
-    // Keeps track of what has already played in the current cycle
+    [Header("Pitch Settings")]
+    public float transitionSpeed = 2f;
+    public float pitchTarget = 1.25f;
+    public float pitchDefault = 1f;
+
+    private Coroutine pitchRoutine;
+
     private static readonly List<int> playedIndexes = new();
     private static int currentIndex = -1;
 
@@ -15,6 +22,22 @@ public class SceneMusic : MonoBehaviour
     {
         AudioSource = GetComponent<AudioSource>();
         AudioSource.loop = false;
+        AudioSource.pitch = pitchDefault;
+    }
+
+    private void OnEnable()
+    {
+        AutoBattleManager.OnStateChange += OnBattleStateChange;
+    }
+
+    private void OnDisable()
+    {
+        AutoBattleManager.OnStateChange -= OnBattleStateChange;
+
+        if (pitchRoutine != null)
+            StopCoroutine(pitchRoutine);
+
+        pitchRoutine = null;
     }
 
     private void Start()
@@ -26,9 +49,56 @@ public class SceneMusic : MonoBehaviour
     {
         if (!IsReady()) return;
 
-        // Song finished -> play next
         if (currentIndex != -1 && !AudioSource.isPlaying && AudioSource.clip != null)
             PlayNextRandomSong();
+    }
+
+    private void OnBattleStateChange(string state)
+    {
+        switch (state)
+        {
+            case "battle_open":
+                TransitionPitch(pitchTarget);
+                break;
+
+            case "battle_exit":
+                TransitionPitch(pitchDefault);
+                break;
+        }
+    }
+
+    public void TransitionPitch(float target)
+    {
+        if (pitchRoutine != null)
+            StopCoroutine(pitchRoutine);
+
+        pitchRoutine = null;
+
+        if (transitionSpeed <= 0f || AudioSource.pitch == target)
+        {
+            AudioSource.pitch = target;
+            return;
+        }
+
+        pitchRoutine = StartCoroutine(PitchTransitionRoutine(target));
+    }
+
+    private IEnumerator PitchTransitionRoutine(float target)
+    {
+        float startingPitch = AudioSource.pitch;
+        float duration = transitionSpeed;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            yield return null;
+
+            elapsed += Time.unscaledDeltaTime;
+            AudioSource.pitch = Mathf.Lerp(startingPitch, target, elapsed / duration);
+        }
+
+        AudioSource.pitch = target;
+        pitchRoutine = null;
     }
 
     public void PlayNextRandomSong()
@@ -47,7 +117,6 @@ public class SceneMusic : MonoBehaviour
         if (!IsReady()) return;
         if (index < 0 || index >= songs.Length) return;
 
-        // Mark as played so it won't repeat until the pool resets
         if (!playedIndexes.Contains(index))
             playedIndexes.Add(index);
 
@@ -58,37 +127,33 @@ public class SceneMusic : MonoBehaviour
 
     private int GetNextUnplayedIndex()
     {
-        // Reset cycle once all songs have been played
         if (playedIndexes.Count >= songs.Length)
             playedIndexes.Clear();
 
-        // Build candidate pool (unplayed only)
         List<int> candidates = new();
+
         for (int i = 0; i < songs.Length; i++)
         {
-            if (songs[i] == null) continue; // skip empty slots safely
+            if (songs[i] == null) continue;
+
             if (!playedIndexes.Contains(i))
                 candidates.Add(i);
         }
 
-        // If everything left is null or weird, fall back safely
         if (candidates.Count == 0)
-        {
-            // If there are songs but all are null, return 0 (will no-op elsewhere if null)
             return 0;
-        }
 
         int pick = candidates[Random.Range(0, candidates.Count)];
         playedIndexes.Add(pick);
+
         return pick;
     }
 
     private bool IsReady()
     {
-        // Note: your original code used && which was inverted.
-        // We want to return false if AudioSource is missing OR there are no songs.
         if (AudioSource == null) return false;
         if (songs == null || songs.Length == 0) return false;
+
         return true;
     }
 }

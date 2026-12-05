@@ -173,6 +173,7 @@ public class AITurnListener : MonoBehaviour
 
             foreach (TeamBase teamBase in TeamBase.bases)
             {
+
                 if (!teamBase || teamBase.owner == null || !teamBase.owner.CompareAllied(actor.Team))
                     continue;
 

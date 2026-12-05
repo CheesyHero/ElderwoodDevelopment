@@ -34,23 +34,7 @@ public class GameManager : Army
             if (runMap.seed == 0 && currentWorld)
                 SetNewWorld(currentWorld);
         }
-    } 
-
-    private void Update()
-    {
-        if (Input.GetKeyDown(KeyCode.Backspace))
-            FlagManager.DebugCommand();
-
-        if (Input.GetKeyDown(KeyCode.F5))
-            SaveGame();
-
-        if (Input.GetKeyDown(KeyCode.F9))
-            LoadGame();
-
-        if (Input.GetKeyDown(KeyCode.F10))
-            SaveManager.OpenSaveDirectory();
-    }
-    
+    }   
 
     public static ArmyGenerator GetRandomOpponent()
     {

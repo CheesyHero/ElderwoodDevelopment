@@ -24,6 +24,7 @@ public enum Enum_BattleEffect_Effects
     insertIntoTurnOrder = 101,
 
     copy = 200,
+    summon = 201,
 }
 [System.Serializable]
 public class BattleEffect
@@ -154,6 +155,10 @@ public class BattleEffect
             case Enum_BattleEffect_Effects.copy:
                 CopyAndAddMinion(source, target);
                 break;
+
+            case Enum_BattleEffect_Effects.summon:
+                LookUpAndAddMinion(target);
+                break;
         }
     }
 
@@ -162,6 +167,12 @@ public class BattleEffect
         BattleUnit parent = source.parent;
         parent.CreateCopy(target, weight);
     }
+    private void LookUpAndAddMinion(BattleCombatant target)
+    {
+        BattleUnit parent = target.parent; 
+        parent.CreateMinion(new(target.hero.level, HeroClass.GetClass(index)));
+    }
+
 
     private void ModifyActions(BattleCombatant source, BattleCombatant target)
     {

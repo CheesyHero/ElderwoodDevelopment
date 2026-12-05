@@ -21,6 +21,7 @@ public class CameraController : MonoBehaviour
     public float maxMouseInput = 1f;
     public static CameraController Main { get; private set; }
     public float snapSpeed = 0.8f;
+    public static bool CamLock = false;
 
     private void Awake()
     {
@@ -70,7 +71,7 @@ public class CameraController : MonoBehaviour
     }
     public void Move(Vector3 point, bool forced)
     {
-        if (lastInputTime > 0 && !forced) return;
+        if ((CamLock || lastInputTime > 0) && !forced) return;
 
         desiredPos = point;
     } 
@@ -208,5 +209,10 @@ public class CameraController : MonoBehaviour
             output.z = Mathf.Lerp(0.1f, maxMouseInput, Mathf.InverseLerp(mouseEdgeRange, 1f, y));
 
         return output;
+    }
+
+    public void ToggleLock()
+    {
+        CamLock = !CamLock;
     }
 }

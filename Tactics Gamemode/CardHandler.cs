@@ -141,7 +141,8 @@ public class CardHandler : MonoBehaviour
         List<string> data = new();
 
         foreach (var card in zone.Cards)
-            data.Add(card.command.name);
+            if (card.command != null)
+                data.Add(card.command.name);
 
         return data;
     }
