@@ -62,31 +62,6 @@ public class BattleMove : Skill
     public FilterRule[] defaultRules;
     public FilterRule[] recommendedRules;
 
-    public override string PrintTooltip()
-    {
-        string acc = accuracy < 0 ? "Always Hit" : $"{accuracy}%";
-        string crit = criticalChance < 0 ? "None" : $"{criticalChance}% x{criticalMult}";
-        string meleeTxt = melee ? "Melee" : "Ranged";
-        string skillnameprint = "<u>";
-
-        if (moveType == MoveType.action)
-            skillnameprint += ($"<b><color=#ed9f40>{skillName}</b></color>: ");
-        else if (moveType == MoveType.reaction)
-            skillnameprint += ($"<b><color=#40b6ed>{skillName}</b></color>: ");
-        else // special
-            skillnameprint += ($"<b><color=#9c40ed>{skillName}</b></color>: ");
-
-
-        return
-            $"{skillnameprint} {meleeTxt} {damageType} {moveType}</u>\n" +
-            $"{description}\n\n" +
-
-            $"<color=#7abaff><b>Cost</color></b>: {cost} {moveType}\n" + 
-            $"<color=#7abaff><b>Target</color></b>: {team}, {targetType}\n" +
-            $"<color=#7abaff><b>Range</color></b>: {range}\n" +
-            $"<color=#7abaff><b>Accuracy</color></b>: {acc}\n" +
-            $"<color=#7abaff><b>Critical</color></b>: {crit}\n";
-    }
     public override string ToString()
     { return skillName; } 
     public BattleEvent CreateEvent(BattleCombatant attacker, BattleCombatant defenders)
@@ -573,5 +548,88 @@ public class BattleMove : Skill
                 return true;
 
         return false;
+    }
+
+    public override string PrintTooltip()
+    {
+        string color = moveType switch
+        {
+            MoveType.reaction => "#40B6ED",
+            MoveType.special => "#C18AF5",
+            _ => "#ED9F40"
+        };
+
+        string costText = moveType switch
+        {
+            MoveType.reaction => $"{cost} RP",
+            MoveType.special => cost > 0 ? $"Full Mana</color> + <color=#ED9F40>{cost} AP</color>" : "Full Mana",
+            _ => $"{cost} AP"
+        };
+
+        string teamText = team switch
+        {
+            DesiredTargetTeam.allies => "Ally",
+            DesiredTargetTeam.enemies => "Enemy",
+            _ => "Hero"
+        };
+
+        string pluralTeam = team switch
+        {
+            DesiredTargetTeam.allies => "Allies",
+            DesiredTargetTeam.enemies => "Enemies",
+            _ => "Heroes"
+        };
+
+        string targetText = targetType switch
+        {
+            TargetTypes.self => "Self",
+            TargetTypes.all => $"All {pluralTeam}",
+            TargetTypes.other => $"Other {teamText}",
+            _ => $"Single {teamText}"
+        };
+
+        string accuracyText = accuracy <= 0
+            ? "<color=#9AD6A0>Guaranteed</color>"
+            : $"{accuracy:0.#}%";
+
+        string subtitle = $"{(melee ? "Melee" : "Ranged")} - {damageType} - {moveType}";
+
+        string result =
+            $"<size=130%><b><color={color}>{skillName}</color></b></size>\n" +
+            $"<size=80%><color=#A7AE9F>{subtitle.ToUpperInvariant()}</color></size>\n\n" +
+            $"{description}\n\n" +
+            PrintTooltipStat("Cost", $"<color={color}>{costText}</color>") +
+            PrintTooltipStat("Target", targetText);
+
+        if (range != RangeExtension.none && targetType != TargetTypes.all)
+            result += PrintTooltipStat("Area", range == RangeExtension.row ? "Row" : "Column");
+
+        result += PrintTooltipStat("Accuracy", accuracyText);
+
+        if (criticalChance > 0)
+            result += PrintTooltipStat("Critical", $"{criticalChance:0.#}% (x{criticalMult:0.##})");
+
+        if (hits > 1)
+            result += PrintTooltipStat("Hits", hits.ToString());
+
+        if (chargeTurns > 0)
+            result += PrintTooltipStat("Charge", $"{chargeTurns} Turn(s)");
+
+        if (canTargetDefeated)
+            result += "\n<color=#9AD6A0>- Can target defeated heroes</color>";
+
+        if (canUseWhileDefeated)
+            result += "\n<color=#9AD6A0>- Can activate while defeated</color>";
+
+        if (limited)
+            result += "\n<color=#ED9F40>- Limited</color> <i><size=16><color=#A7AE9F>(Only one ally may use this move at a time)</i></size></color>";
+
+        return result.TrimEnd();
+    }
+
+    private string PrintTooltipStat(string label, string value)
+    {
+        return $"<size=90%><color=#A7AE9F>{label}</color>" +
+               $"<pos=40%>{value}</size>\n";
     }
 }

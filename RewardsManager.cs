@@ -39,7 +39,9 @@ public class RewardsManager : MonoBehaviour
     public static bool HasDominion;
 
     private static int bonusRewards = 0;
-    public static int Bonuses { get { return bonusRewards; } }
+    public static int Bonuses => bonusRewards;
+
+    private bool bonusRegistered;
 
     private void OnEnable()
     {
@@ -56,7 +58,7 @@ public class RewardsManager : MonoBehaviour
     {
         used = 0;
 
-        // One Shot: exactly one reward, no payout.
+        // One Shot: exactly one reward, no immediate payout.
         if (oneShot)
         {
             totalRewards = 1;
@@ -71,7 +73,12 @@ public class RewardsManager : MonoBehaviour
             HasSpeedRun = false;
             HasDominion = false;
 
-            bonusRewards++;
+            // Register each bounty only once.
+            if (!bonusRegistered)
+            {
+                bonusRewards++;
+                bonusRegistered = true;
+            }
 
             return;
         }
@@ -82,10 +89,7 @@ public class RewardsManager : MonoBehaviour
         initialPayResult = basePayout * (GameManager.CurrentLevel + 1);
         timeLimitResult = HasSpeedRun ? payoutForSpeedrun : 0;
         controlAllResult = HasDominion ? payoutForDominion : 0;
-        perStrongholdResult =
-            (TeamBase.DominionCount(GameManager.Player.team) - 1)
-            * payoutPerStronghold;
-
+        perStrongholdResult = (TeamBase.DominionCount(GameManager.Player.team) - 1) * payoutPerStronghold;
 
         totalBonusResult = bonusRewards * payoutBonusPerReward;
 
@@ -96,12 +100,7 @@ public class RewardsManager : MonoBehaviour
             perStrongholdResult +
             totalBonusResult;
 
-        totalRewards = Mathf.Min(
-            1 + (HasSpeedRun ? 1 : 0) + (HasDominion ? 1 : 0),
-            max
-        );
-
-        bonusRewards = 0;
+        totalRewards = Mathf.Min(1 + (HasSpeedRun ? 1 : 0) + (HasDominion ? 1 : 0), max);
     }
 
     public void MoveToNext()
@@ -120,15 +119,11 @@ public class RewardsManager : MonoBehaviour
             return;
         }
 
-        if (GameManager.CurrentEncounter.depth < 5)
-        {
-            // GameManager.Inventory.AddItem(basicReward);
-        }
-        else
-        { 
+        // Reset accumulated bounties when leaving the stage.
+        bonusRewards = 0;
+
+        if (GameManager.CurrentEncounter.depth >= 5)
             GameManager.NextLevel();
-            bonusRewards = 0;
-        }
 
         ExperienceBonus();
 
@@ -137,7 +132,6 @@ public class RewardsManager : MonoBehaviour
         FlagManager.AddFlag("First Game", FlagType.permanant);
 
         SceneChanger.ChangeScenes(nextScene);
-
     }
 
     public void ExperienceBonus()
@@ -147,12 +141,10 @@ public class RewardsManager : MonoBehaviour
         if (player.homeBase.CurrentUnit != null)
         {
             foreach (var item in player.homeBase.CurrentUnit.Parent.heroes)
-                item.GainExperience(
-                    EnemyArmyManager.GetOtherKnockOuts(player) * 10
-                );
+                item.GainExperience(EnemyArmyManager.GetOtherKnockOuts(player) * 10);
         }
 
         foreach (var item in player.party)
             item.GainExperience(50 + GameManager.Distance * 5);
-    } 
+    }
 }

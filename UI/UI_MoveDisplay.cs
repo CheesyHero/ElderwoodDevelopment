@@ -1,17 +1,26 @@
+using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 public class UI_MoveDisplay : ComponentLoader, IPointerEnterHandler, IPointerExitHandler
-{ 
+{
     public Skill last;
     public Button button;
+    public Action<Skill> hoverAction;
+
+    [Header("Tooltip")]
+    public bool usePopupTooltip;
+    public Vector2 tooltipOffset;
+
+    [Header("Colors")]
     public Color reactionColor, actionColor, specialColor, passiveColor, emptyColor;
     public Color leaderActiveColor, followerColor;
-    public Vector2 tooltipOffset = new();
+
     public override void PassObject(object obj)
-    { 
+    {
         last = null;
+
         if (obj is BattleMove move)
         {
             button.enabled = true;
@@ -35,7 +44,6 @@ public class UI_MoveDisplay : ComponentLoader, IPointerEnterHandler, IPointerExi
 
             if (p == null)
                 EmptyPrint();
-
             else
             {
                 SetText(p.skillName);
@@ -43,16 +51,18 @@ public class UI_MoveDisplay : ComponentLoader, IPointerEnterHandler, IPointerExi
                     leaderActiveColor : followerColor);
 
                 last = p;
-            } 
+            }
         }
         else EmptyPrint();
     }
+
     protected void EmptyPrint()
     {
         button.enabled = true;
         SetText("No Move");
         SetImageColor(emptyColor);
     }
+
     protected Color GetMoveTypeColor(BattleMove move)
     {
         return move.moveType switch
@@ -62,6 +72,7 @@ public class UI_MoveDisplay : ComponentLoader, IPointerEnterHandler, IPointerExi
             _ => actionColor,
         };
     }
+
     public void ChangeMove()
     {
         if (!last) return;
@@ -71,10 +82,15 @@ public class UI_MoveDisplay : ComponentLoader, IPointerEnterHandler, IPointerExi
 
     public void OnPointerEnter(PointerEventData eventData)
     {
-        if (last != null)
+        hoverAction?.Invoke(last);
+
+        if (usePopupTooltip && last != null)
             TooltipManager.OpenTooltip(last.PrintTooltip(), (Vector2)transform.position + tooltipOffset);
     }
 
-    public void OnPointerExit(PointerEventData eventData) 
-        => TooltipManager.CloseTooltip();
+    public void OnPointerExit(PointerEventData eventData)
+    {
+        if (usePopupTooltip)
+            TooltipManager.CloseTooltip();
+    }
 }

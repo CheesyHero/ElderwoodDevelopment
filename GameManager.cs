@@ -131,7 +131,7 @@ public class GameManager : Army
         Player.deck.Clear();
 
         Player.inventory.ClearInventory();
-        Player.inventory.SetMoney(600);
+        Player.inventory.SetMoney(!FlagManager.ContainsFlag("First Game") ? 600 : 1000);
 
         Player.generationList = newArmy;
         Player.GenerateArmy();
@@ -140,9 +140,9 @@ public class GameManager : Army
 
         SetNewWorld(newWorld);
 
-        FlagManager.ClearTemporaryFlags();
-
+        FlagManager.ClearTemporaryFlags(); 
         PlayerStats.StartRun();
+
         SaveGame(1);
 
         SceneChanger.ChangeScenes(!FlagManager.ContainsFlag("First Game") ? 2 : 1);

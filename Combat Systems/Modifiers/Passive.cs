@@ -65,14 +65,12 @@ public class Passive : Skill
     }
     public override string PrintTooltip()
     {
-        StringBuilder sb = new();
+        string hex = ColorUtility.ToHtmlStringRGB(color);
 
-        sb.Append($"<color=#e3d754><b>Passive</color>: <u><color=#{ColorUtility.ToHtmlStringRGB(color)}>{skillName}</u></b></color>\n");
-
-        if (!string.IsNullOrWhiteSpace(description))
-            sb.Append($"{description}"); 
-
-        return sb.Append("\n").ToString();
+        return
+            $"<size=130%><b><color=#{hex}>{skillName}</color></b></size>\n" +
+            $"<size=80%><color=#A7AE9F>PASSIVE</color></size>\n\n" +
+            $"{description}";
     }
 }
 
