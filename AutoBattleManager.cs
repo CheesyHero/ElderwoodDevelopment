@@ -22,6 +22,7 @@ public class AutoBattleManager : StateMachine
     public BattleUnit offense, defense;
     public static BattleUnit OffenseTeam { get { return Manager.offense; } }
     public static BattleUnit DefenseTeam { get { return Manager.defense; } }
+    public static List<ModifierEntry> mods = new();
 
     [Header("State Machine")]
     [SerializeField] protected Battle_Open_State battle_open = new();
@@ -369,10 +370,20 @@ public class AutoBattleManager : StateMachine
         }
 
         else return false;
-    } 
-
+    }  
     public static void AddHeroToTurnOrder(BattleCombatant hero)
     {
         TurnOrder.Insert(0, hero); 
+    } 
+    public void CollectMods()
+    {
+        mods.Clear();
+
+        foreach (var combatant in BattleCombatant.AllCombatants)
+            foreach (var passive in combatant.hero.ActivePassives)
+                foreach (var modifier in passive.modifiers)
+                    mods.Add(new(combatant, modifier));
+
+        mods.Sort((a, b) => a.modifier.priority.CompareTo(b.modifier.priority));
     }
 }

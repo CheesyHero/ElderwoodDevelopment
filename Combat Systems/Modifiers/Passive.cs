@@ -58,10 +58,10 @@ public class Passive : Skill
 
         return totalCost;
     } 
-    public void ApplyModifiers(Enum_BattleEvent_Modifier effect, BattleCombatant afflicted, BattleEvent action, float input)
+    public void ApplyModifiers(Enum_BattleEvent_Modifier effect, BattleCombatant owner, BattleCombatant afflicted, BattleEvent action, float input)
     {
         foreach (var mod in modifiers)
-            mod.Parse(effect, afflicted, action, input);
+            mod.Parse(effect, owner, afflicted, action, input);
     }
     public override string PrintTooltip()
     {

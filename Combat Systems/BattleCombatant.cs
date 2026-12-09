@@ -975,30 +975,17 @@ public class BattleCombatant : MonoBehaviour
 
     readonly List<Modifier> mods = new();
 
-    public float ParseModifiers(
-        Enum_BattleEvent_Modifier type,
-        BattleEvent action,
-        float input)
+    public float ParseModifiers(Enum_BattleEvent_Modifier type, BattleEvent action, float input)
     {
-        float result = input;
+        foreach (var entry in AutoBattleManager.mods)
+            input = entry.modifier.Parse(type, entry.owner, this, action, input);
 
-        foreach (var item in mods)
-        {
-            float before = result;
-            result = item.Parse(type, this, action, result);
-        }
-
-        return result;
+        return input;
     }
 
     public int ParseModifiers(Enum_BattleEvent_Modifier type, BattleEvent action, int input)
     {
-        CollectMods();
-        float result = input;
-        foreach (var item in mods)
-            result = item.Parse(type, this, action, result);
-
-        return (int)result;
+        return (int)ParseModifiers(type, action, (float)input);
     }
 
     private void CollectMods()

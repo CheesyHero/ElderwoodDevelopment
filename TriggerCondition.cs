@@ -29,7 +29,7 @@ public class TriggerCondition
                 var c = conditions[i];
                 if (c == null) continue;
 
-                if (!c.RunCondition(checker, e))
+                if (!c.RunCondition(checker, checker, e))
                     return false;
             }
         }

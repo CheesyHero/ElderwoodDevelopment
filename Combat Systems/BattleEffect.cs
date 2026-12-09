@@ -72,7 +72,7 @@ public class BattleEffect
     {
         foreach(var item in conditions)
         {
-            if (item.RunCondition(source, lastAction) == false)
+            if (item.RunCondition(source, target, lastAction) == false)
                 return;
         }
 

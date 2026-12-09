@@ -64,13 +64,7 @@ public class Hero
         SetHealth();
         plan.Initialize(this);
 
-        passives.Clear();
-        passives.AddRange(heroClass.passives);
-
-        if (heroClass.leaderTraits.passive != null)
-            passives.Add(heroClass.leaderTraits.passive);
-
-        passives.AddRange(equipment.GetPassives());
+        CollectPassives();
 
         nextLevelRequirement = BattleConstants.GetEXPRequirement(level);
     }
@@ -250,13 +244,7 @@ public class Hero
 
         nextLevelRequirement = BattleConstants.GetEXPRequirement(level);
 
-        passives.Clear();
-        passives.AddRange(heroClass.passives);
-
-        if (heroClass.leaderTraits.passive != null)
-            passives.Add(heroClass.leaderTraits.passive);
-
-        passives.AddRange(equipment.GetPassives());
+        CollectPassives();
     }
     public static HeroClass GetClassAsset(string assetName)
     {
@@ -265,6 +253,17 @@ public class Hero
                 return heroClass;
 
         throw new System.Exception($"HeroClass asset not found: {assetName}");
+    }
+
+    public void CollectPassives()
+    {
+        passives.Clear();
+        passives.AddRange(heroClass.passives);
+
+        if (heroClass.leaderTraits.passive != null)
+            passives.Add(heroClass.leaderTraits.passive);
+
+        passives.AddRange(equipment.GetPassives());
     }
 }
 

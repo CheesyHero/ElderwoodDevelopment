@@ -4,7 +4,7 @@ using UnityEngine;
 public enum Enum_BattleCondition_Targets
 {
     owner = 0, source = 1, target = 2, self = 3, 
-    prefered = 4, all = 5, allies = 6, enemies = 7,
+    prefered = 4, all = 5, allies = 6, enemies = 7, 
 }
 public enum Enum_BattleCondition_Conditions
 {
@@ -63,28 +63,32 @@ public class BattleCondition
         "\nplains = 0\n road = 1\n forest = 2\n mountain = 3\n water = 4" +
         "\n empty = 5\n stronghold = 20\n village = 21\n wall = 22")]
     public float value; // The value we want to check
-    public bool RunCondition(BattleCombatant checker, BattleEvent battleEvent)
+    public bool RunCondition(BattleCombatant owner, BattleCombatant checker, BattleEvent battleEvent)
     {
-        if (battleEvent == null) return false; 
-        return Parse(checker, battleEvent);
+        if (battleEvent == null) return false;
+        return Parse(owner, checker, battleEvent);
     }
-    protected bool Parse(BattleCombatant checker, BattleEvent battleEvent)
-    { 
+
+    protected bool Parse(BattleCombatant owner, BattleCombatant checker, BattleEvent battleEvent)
+    {
         if (target == Enum_BattleCondition_Targets.self)
             return Evaluate(checker, checker, battleEvent);
 
+        if (target == Enum_BattleCondition_Targets.owner)
+            return Evaluate(checker, owner, battleEvent);
+
         List<BattleCombatant> targets = GetTarget(battleEvent);
-        if (targets == null || targets.Count == 0)
-            return false;
+        if (targets == null || targets.Count == 0) return false;
 
         foreach (var item in targets)
         {
-            if (item == null) return false; 
+            if (item == null) return false;
             if (!Evaluate(checker, item, battleEvent)) return false;
-
         }
+
         return true;
     }
+
 
 
     private List<BattleCombatant> GetTarget(BattleEvent battleEvent)
