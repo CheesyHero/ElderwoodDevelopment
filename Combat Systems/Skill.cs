@@ -8,6 +8,6 @@ public class Skill : ScriptableObject
 
     public virtual string PrintTooltip()
     {
-        return $"{skillName} | {description}";
+        return $"{skillName} | {TooltipFormatter.Parse(description)}";
     }
 }

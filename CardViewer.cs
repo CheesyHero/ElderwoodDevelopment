@@ -20,6 +20,8 @@ public class CardViewer : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
 
     public Button button;
 
+    public Vector3 tooltipOffset = new(300, 0);
+
     public void Display()
     {
         gameObject.SetActive(true);
@@ -64,15 +66,26 @@ public class CardViewer : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
     public void BUTTON_Press()
     {
         onButtonPressed?.Invoke(lastInput);
-    } 
-    public void OnPointerEnter(PointerEventData eventData)
-    {
-        if (lastCommand != null)
-            UI_CommandPoints.ShowPreview(lastCommand.cost);
-    }
-    public void OnPointerExit(PointerEventData eventData)
-    { 
-            UI_CommandPoints.EndPreview();
     }
 
+
+    public void OnPointerEnter(PointerEventData eventData)
+    {
+        if (lastCommand == null) return;
+
+        UI_CommandPoints.ShowPreview(lastCommand.cost);
+        TooltipManager.OpenTooltip(lastCommand.GetTooltip(), transform.position + tooltipOffset);
+    }
+
+    public void OnPointerExit(PointerEventData eventData)
+    {
+        UI_CommandPoints.EndPreview();
+        TooltipManager.CloseTooltip();
+    }
+
+    private void OnDisable()
+    {
+        UI_CommandPoints.EndPreview();
+        TooltipManager.CloseTooltip();
+    } 
 }

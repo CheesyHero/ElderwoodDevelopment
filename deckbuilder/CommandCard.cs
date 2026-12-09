@@ -46,7 +46,15 @@ public class CommandCard : ScriptableObject
     [Header("SFX")] 
     public ParticleSystem particleEffect;
 
-    public override string ToString() => cardName.Length > 0 ? cardName : base.ToString(); 
+    public override string ToString() => cardName.Length > 0 ? cardName : base.ToString();
+
+    public string GetTooltip()
+    {
+        return $"<size=120%><b>{cardName}</b></size>\n" +
+               $"<color=#FFD166>Cost: {cost}</color>\n" +
+               $"<color=#AAAAAA>{rarity}</color>\n\n" +
+               $"{TooltipFormatter.Parse(description)}";
+    } 
 
     public bool Resolve(object target, Army owner) => Resolve(new[] { target }, owner);
     public bool Resolve(object[] targets, Army owner)

@@ -8,7 +8,8 @@ using UnityEngine;
     menuName = "NMD/RPG/Passive Effects"
 )]
 public class Passive : Skill
-{   
+{
+    public string shorthand = "[ex]";
     public Color color; 
     public int duration = -1;
     public bool positive = false;
@@ -70,7 +71,7 @@ public class Passive : Skill
         return
             $"<size=130%><b><color=#{hex}>{skillName}</color></b></size>\n" +
             $"<size=80%><color=#A7AE9F>PASSIVE</color></size>\n\n" +
-            $"{description}";
+            $"{TooltipFormatter.Parse(description)}";
     }
 }
 

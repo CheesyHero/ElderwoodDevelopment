@@ -56,7 +56,7 @@ public class Equipment : Item
 
         if (effects != null && effects.Length > 0)
         {
-            sb.Append("\n");
+            sb.Append($"{(skills.Length > 0 ? "\n" : "")}\n");
 
             foreach (var passive in effects)
             {

@@ -597,7 +597,7 @@ public class BattleMove : Skill
         string result =
             $"<size=130%><b><color={color}>{skillName}</color></b></size>\n" +
             $"<size=80%><color=#A7AE9F>{subtitle.ToUpperInvariant()}</color></size>\n\n" +
-            $"{description}\n\n" +
+            $"{TooltipFormatter.Parse(description)}\n\n" +
             PrintTooltipStat("Cost", $"<color={color}>{costText}</color>") +
             PrintTooltipStat("Target", targetText);
 
