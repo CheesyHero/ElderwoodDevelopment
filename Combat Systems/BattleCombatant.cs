@@ -186,8 +186,7 @@ public class BattleCombatant : MonoBehaviour
         //Debug.LogWarning($"Spawned {this} : AP = {actionPoints}({Attributes.actions}) " +
         //    $"| {reactionPoints}({Attributes.reactions})");
 
-        FindArt();
-        CollectMods();
+        FindArt(); 
     }
     public void FindArt(bool flip = true)
     {  
@@ -243,8 +242,7 @@ public class BattleCombatant : MonoBehaviour
         {
             chargeMove = null;
             turnsCharged = 0;
-
-            CollectMods();
+             
             routine = StartCoroutine(HitAllTargets(battleEvent));
         }
     }
@@ -660,9 +658,7 @@ public class BattleCombatant : MonoBehaviour
         float startingShield = hero.health.shield_current;
 
         battleEvent.eventType = Enum_BattleEvent_Type.onDamageTaken;
-        battleEvent.owner = this;
-
-        CollectMods();
+        battleEvent.owner = this; 
 
         battleEvent.value = ParseModifiers(Enum_BattleEvent_Modifier.damageIn, battleEvent, battleEvent.value);
         battleEvent.value = battleEvent.source.ParseModifiers(Enum_BattleEvent_Modifier.damageOut, battleEvent, battleEvent.value);
@@ -853,7 +849,7 @@ public class BattleCombatant : MonoBehaviour
 
     // -------- Turn boundary publication (optional but clean) --------
     public void NotifyTurnStart()
-    {
+    {  
         hero.plan.ResetResponseLedger();
         Emit(new BattleEvent()
         {
@@ -938,9 +934,7 @@ public class BattleCombatant : MonoBehaviour
         statusEffects.Add(status); 
 
         PrintPopUp(status.status.skillName, status.status.color);
-        Emit(e);
-
-        CollectMods();
+        Emit(e); 
     }
     private bool CheckExisting(BattleEvent e, StatusCondition status)
     {
@@ -953,8 +947,7 @@ public class BattleCombatant : MonoBehaviour
 
                 PrintPopUp(status.status.skillName, status.status.color);
                 Emit(e);
-
-                CollectMods();
+                 
                 Debug.Log("EFFECT EXISTS and Extended");
                 return true;
             }
@@ -964,16 +957,13 @@ public class BattleCombatant : MonoBehaviour
     }
     public void ClearAllStatusConditions()
     {
-        statusEffects.Clear();
-        CollectMods();
+        statusEffects.Clear(); 
     }
 
     public void PrintPopUp(string text, Color color, float size = 16)
     {
         UI_PopUpTrigger.CreatePopUp(text, color, transform.position, size);
-    }
-
-    readonly List<Modifier> mods = new();
+    } 
 
     public float ParseModifiers(Enum_BattleEvent_Modifier type, BattleEvent action, float input)
     {
@@ -986,31 +976,10 @@ public class BattleCombatant : MonoBehaviour
     public int ParseModifiers(Enum_BattleEvent_Modifier type, BattleEvent action, int input)
     {
         return (int)ParseModifiers(type, action, (float)input);
-    }
-
-    private void CollectMods()
-    {
-        mods.Clear();
-
-        // Active status conditions
-        foreach (var effect in statusEffects)
-            mods.AddRange(effect.status.modifiers);
-
-        // Equipment modifiers
-        mods.AddRange(hero.equipment.GetAllMods());
-
-        // Passive ability modifiers
-        foreach (var passive in hero.passives)
-            mods.AddRange(passive.modifiers);
-
-        mods.Sort((a, b) =>
-            a.priority.CompareTo(b.priority));
-    }
+    } 
 
     public float Initiative()
-    {
-        CollectMods();
-
+    { 
         float speed = Attributes.speed;
 
         speed = ParseModifiers(Enum_BattleEvent_Modifier.initiative, null, speed);

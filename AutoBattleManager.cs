@@ -87,7 +87,9 @@ public class AutoBattleManager : StateMachine
         Manager.ChangeState(Manager.battle_open);
         Manager.LoadBattle(attacker, defender);
 
-        Manager.ChangeState("battle_open");
+        Manager.ChangeState("battle_open"); 
+
+        CollectMods();
     }
     public override bool ChangeState(string id_check)
     {
@@ -116,6 +118,8 @@ public class AutoBattleManager : StateMachine
     }
     public static void SetInitiative()
     {
+        CollectMods();
+
         TurnOrder = new();
         foreach (var item in BattleCombatant.AllCombatants)
             if (item.IsAlive && item.actionPoints > 0) 
@@ -136,7 +140,7 @@ public class AutoBattleManager : StateMachine
     }
     public static void StartBattle()
     { 
-        Debug.LogWarning("BATTLE STARTED");
+        Debug.LogWarning("BATTLE STARTED"); 
     }
     public static void EndBattle()
     { 
@@ -147,6 +151,8 @@ public class AutoBattleManager : StateMachine
 
     public static void SetNextTurn()
     {
+        CollectMods();
+
         while (TurnOrder.Count > 0)
         {
             AdjustInitiative();
@@ -167,22 +173,7 @@ public class AutoBattleManager : StateMachine
         currentTurn = null;
         Manager.ChangeState("round_end"); 
     }
-
-
-    private static void PopNextTurn()
-    { 
-        if(TurnOrder.Count > 0)
-        {
-            AdjustInitiative();
-
-            currentTurn = TurnOrder[0]; 
-            TurnOrder.RemoveAt(0);
-            View();
-
-            currentTurn.NotifyTurnStart();
-        }
-        else Manager.ChangeState("round_end");
-    }
+     
     public static void PushTurn()
     {
         if (currentTurn != null)
@@ -374,16 +365,23 @@ public class AutoBattleManager : StateMachine
     public static void AddHeroToTurnOrder(BattleCombatant hero)
     {
         TurnOrder.Insert(0, hero); 
-    } 
-    public void CollectMods()
+    }
+
+    public static void CollectMods()
     {
         mods.Clear();
 
         foreach (var combatant in BattleCombatant.AllCombatants)
+        {
+            if (!combatant || !combatant.isActiveAndEnabled || !combatant.IsAlive)
+                continue;
+
             foreach (var passive in combatant.hero.ActivePassives)
                 foreach (var modifier in passive.modifiers)
                     mods.Add(new(combatant, modifier));
+        }
 
         mods.Sort((a, b) => a.modifier.priority.CompareTo(b.modifier.priority));
     }
+
 }
