@@ -208,6 +208,8 @@ public class AutoBattleManager : StateMachine
         if (Stack.Count == 0)
             return;
 
+        CollectMods();
+
         var pull = Stack[^1];
          
         pull.Push(); 
@@ -254,7 +256,7 @@ public class AutoBattleManager : StateMachine
         CallEvent(action);
 
         foreach (var t in action.targets)
-            t.AsOwner(action, Enum_BattleEvent_Type.onBeingTargeted);
+            t.AsOwner(action, Enum_BattleEvent_Type.onBeingTargeted); 
     }
 
     public static void RemoveFromStack(BattleEvent action)
@@ -264,7 +266,7 @@ public class AutoBattleManager : StateMachine
 
         Stack.Remove(action); 
 
-        StackUpdatedCall();
+        StackUpdatedCall(); 
     }
      
     public static void RemoveHeroFromStack(BattleCombatant hero)
@@ -367,6 +369,7 @@ public class AutoBattleManager : StateMachine
         TurnOrder.Insert(0, hero); 
     }
 
+
     public static void CollectMods()
     {
         mods.Clear();
@@ -379,9 +382,14 @@ public class AutoBattleManager : StateMachine
             foreach (var passive in combatant.hero.ActivePassives)
                 foreach (var modifier in passive.modifiers)
                     mods.Add(new(combatant, modifier));
+
+            foreach (var status in combatant.StatusConditions)
+                foreach (var modifier in status.status.modifiers)
+                    mods.Add(new(combatant, modifier));
         }
 
         mods.Sort((a, b) => a.modifier.priority.CompareTo(b.modifier.priority));
     }
+
 
 }

@@ -964,15 +964,15 @@ public class BattleCombatant : MonoBehaviour
     {
         UI_PopUpTrigger.CreatePopUp(text, color, transform.position, size);
     } 
-
     public float ParseModifiers(Enum_BattleEvent_Modifier type, BattleEvent action, float input)
     {
+        AutoBattleManager.CollectMods();
+
         foreach (var entry in AutoBattleManager.mods)
             input = entry.modifier.Parse(type, entry.owner, this, action, input);
 
         return input;
-    }
-
+    } 
     public int ParseModifiers(Enum_BattleEvent_Modifier type, BattleEvent action, int input)
     {
         return (int)ParseModifiers(type, action, (float)input);
