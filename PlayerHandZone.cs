@@ -43,6 +43,7 @@ public class PlayerHandZone : ZoneViewer
     private void OnEnable()
     {
         GlobalInputManager.OnButtonEnter += HandleInput;
+        TurnManager.OnEventTrigger += Cancel;
 
         if (Player)
             LoadZone(Player.hand);
@@ -50,6 +51,7 @@ public class PlayerHandZone : ZoneViewer
     private void OnDisable()
     {
         GlobalInputManager.OnButtonEnter -= HandleInput;
+        TurnManager.OnEventTrigger -= Cancel;
         ClearSelectedCard();
     } 
     private void HandleInput(string input)
@@ -62,6 +64,8 @@ public class PlayerHandZone : ZoneViewer
 
     private void Update()
     {
+        Cancel();
+
         float mouseY = Input.mousePosition.y;
 
         handRaised = handRaised
@@ -80,9 +84,12 @@ public class PlayerHandZone : ZoneViewer
 
         if (draggedCard != null)
             SortCardsByPosition();
+    } 
+    public void Cancel(object _ = null)
+    {
+        if (nextCard && TurnManager.IsTurn(GameManager.Player) == false)
+            ClearSelectedCard();
     }
-
-
 
     protected override void OnViewerCreated(CardViewer viewer)
     {

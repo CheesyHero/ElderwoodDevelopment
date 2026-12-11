@@ -122,7 +122,7 @@ public class PlayerHandCardViewer : CardViewer
         if (selected == this)
             transform.SetAsLastSibling();
 
-        Hand.AssignDesiredPositions();
+        if(Hand) Hand.AssignDesiredPositions();
     }
 
 }
