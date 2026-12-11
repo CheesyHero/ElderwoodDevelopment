@@ -5,9 +5,10 @@ using UnityEngine.EventSystems;
 
 public class CardViewer : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 {
+    public ZoneViewer parent;
     public Card lastInput;
     public CommandCard lastCommand;
-    public delegate void OnButtonPressed(Card send);
+    public delegate void OnButtonPressed(CardViewer send);
     public OnButtonPressed onButtonPressed;
 
     public TextMeshProUGUI title;
@@ -65,11 +66,11 @@ public class CardViewer : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
     }
     public void BUTTON_Press()
     {
-        onButtonPressed?.Invoke(lastInput);
+        onButtonPressed?.Invoke(this);
     }
 
 
-    public void OnPointerEnter(PointerEventData eventData)
+    public virtual void OnPointerEnter(PointerEventData eventData)
     {
         if (lastCommand == null) return;
 
@@ -77,7 +78,7 @@ public class CardViewer : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         TooltipManager.OpenTooltip(lastCommand.GetTooltip(), transform.position + tooltipOffset);
     }
 
-    public void OnPointerExit(PointerEventData eventData)
+    public virtual void OnPointerExit(PointerEventData eventData)
     {
         UI_CommandPoints.EndPreview();
         TooltipManager.CloseTooltip();

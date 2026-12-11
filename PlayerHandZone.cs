@@ -1,127 +1,262 @@
-using System;
+
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.InputSystem;
 
 public class PlayerHandZone : ZoneViewer
-{ 
-    public DeckManager Player { get { return GameManager.Player.deck; } }
-    public static Card NextCard { get; private set; }
+{
+    public DeckManager Player => GameManager.Player.deck;
 
-    public static UnityAction<Card> OnCardPlayed;
-     
+    public static UnityAction<CardViewer> OnCardPlayed;
+    public static UnityAction<CardViewer> OnSelectionChanged;
+
+    private static CardViewer nextCard;
+    public static CardViewer NextCard
+    {
+        get => nextCard;
+        private set
+        {
+            if (nextCard == value) return;
+            nextCard = value;
+            OnSelectionChanged?.Invoke(value);
+        }
+    }
+
+    [Header("Hand Layout")]
+    public float cardSpacing = 150f;
+    public float maxHandWidth = 1000f;
+    public float layoutHeight = 0f;
+
+    [Header("Hover Animation")]
+    public float handLift = 80f;
+    public float cardLift = 30f;
+    public float selectedLift = 60f;
+    public float raiseThreshold = 300f;
+    public float lowerThreshold = 450f;  
+    private bool handRaised; 
+    public float handLiftSpeed = 5f;
+    private float currentHandLift;
+
+    private readonly List<PlayerHandCardViewer> orderedCards = new();
+    private PlayerHandCardViewer draggedCard;
+
     private void OnEnable()
     {
-        if (!Player) return;
+        GlobalInputManager.OnButtonEnter += HandleInput;
 
-        LoadZone(Player.hand);
-        foreach (var button in children)
-            button.onButtonPressed = PreparCardTargets;
-    }
-    private void Resolve(object push) => NextCard?.Resolve(push);
-
-    public void PreparCardTargets(Card next)
+        if (Player)
+            LoadZone(Player.hand);
+    } 
+    private void OnDisable()
     {
-        if (next == null || TurnManager.IsTurn(GameManager.Player) == false) return;
+        GlobalInputManager.OnButtonEnter -= HandleInput;
+        ClearSelectedCard();
+    } 
+    private void HandleInput(string input)
+    {
+        if (input != "cancel" || NextCard == null) return;
 
-        NextCard = next;
+        ClearSelectedCard();
+        AssignDesiredPositions();
+    }
+
+    private void Update()
+    {
+        float mouseY = Input.mousePosition.y;
+
+        handRaised = handRaised
+            ? mouseY < lowerThreshold
+            : mouseY < raiseThreshold;
+
+        float targetLift = handRaised ? handLift : 0f;
+
+        currentHandLift = Mathf.Lerp(
+            currentHandLift,
+            targetLift,
+            Time.unscaledDeltaTime * handLiftSpeed
+        );
+
+        AssignDesiredPositions();
+
+        if (draggedCard != null)
+            SortCardsByPosition();
+    }
+
+
+
+    protected override void OnViewerCreated(CardViewer viewer)
+    {
+        viewer.onButtonPressed = PreparCardTargets;
+    }
+
+    public override void LoadZone(Zone zone)
+    {
+        base.LoadZone(zone);
+
+        if (zone == null) return;
+
+        orderedCards.Clear();
+
+        foreach (var viewer in children)
+        {
+            if (viewer.gameObject.activeSelf)
+                orderedCards.Add((PlayerHandCardViewer)viewer);
+        }
+
+        draggedCard = null;
+        AssignDesiredPositions();
+    }
+
+    public void BeginDragging(PlayerHandCardViewer card)
+    {
+        draggedCard = card;
+    }
+
+    public void EndDragging(PlayerHandCardViewer card)
+    {
+        if (draggedCard != card) return;
+
+        SortCardsByPosition();
+        draggedCard = null;
+        AssignDesiredPositions();
+    }
+
+    public void SortCardsByPosition()
+    {
+        if (draggedCard == null) return;
+
+        orderedCards.Remove(draggedCard);
+
+        float x = draggedCard.desiredPosition.x;
+        int index = 0;
+
+        while (index < orderedCards.Count &&
+               orderedCards[index].desiredPosition.x < x)
+            index++;
+
+        orderedCards.Insert(index, draggedCard);
+    }
+
+    public void AssignDesiredPositions()
+    {
+        int count = orderedCards.Count;
+        if (count == 0) return;
+
+        float spacing = count > 1
+            ? Mathf.Min(cardSpacing, maxHandWidth / (count - 1))
+            : 0f;
+
+        float startX = -spacing * (count - 1) * 0.5f;
+
+        for (int i = 0; i < count; i++)
+        {
+            var card = orderedCards[i];
+
+            if (card == draggedCard) continue;
+
+            float x = startX + i * spacing; 
+            float y = layoutHeight + (handRaised ? handLift : 0f);
+
+            if (card.isHovered) y += cardLift;
+            if (PlayerHandZone.NextCard == card) y += selectedLift;
+
+            card.desiredPosition = handle.TransformPoint(new Vector3(x, y, 0));
+
+        }
+    }
+
+    public void ClearSelectedCard()
+    {
+        NextCard = null;
+    }
+
+    private bool Resolve(object target)
+    {
+        return NextCard.lastCommand.Resolve(target, GameManager.Player);
+    }
+
+    public void PreparCardTargets(CardViewer next)
+    {
+        if (next == null || !TurnManager.IsTurn(GameManager.Player))
+            return;
 
         PlayerSelection.Cancel();
 
-        if(GameManager.Player.commandPoints >= NextCard.command.cost) 
-            AwaitNextSelection();
+        if (GameManager.Player.commandPoints < next.lastCommand.cost)
+        {
+            BannerArray.PrintReport(
+                $"<color=red>Not enough Command Points</color> for card: {next.lastCommand}"
+            );
+            return;
+        }
 
-        else BannerArray.PrintReport($"<color=red> Not enough Command Points</color> for card: {NextCard.command}");
+        NextCard = next;
+        AwaitNextSelection();
     }
+
     public void AwaitNextSelection()
     {
         if (NextCard == null) return;
 
-        BannerArray.PrintReport($"<Color=yellow>LOAD NEW CARD</color> Player is attempting to play card {NextCard.command}");
-        // Here now, we can decide what type of selection we are expecting
-        switch (NextCard.command.targetType)
+        CommandCard command = NextCard.lastCommand;
+
+        switch (command.targetType)
         {
-            default: return;
-
-            case E_CommandTargetType.None:
-                return; // Do nothing
-
             case E_CommandTargetType.TargetActiveUnit:
-                BannerArray.PrintReport($"Select a valid unit for {NextCard}");
                 PlayerSelection.selectionOverride = SelectHexWalker;
-                break; // If a HexWalker is passed through, we are happy
+                break;
 
             case E_CommandTargetType.targetTile:
-                BannerArray.PrintReport($"Select a valid tile for {NextCard}");
                 PlayerSelection.selectionOverride = SelectHexTile;
-                break; // If a HexTile is passed through, we are happy
+                break;
 
             case E_CommandTargetType.targetBase:
-                BannerArray.PrintReport($"Select a valid base for {NextCard}");
                 PlayerSelection.selectionOverride = SelectTeamBase;
-                break; // If a TeamBase is passed through, we are happy
+                break;
 
             case E_CommandTargetType.cardInZone:
-                ZoneViewerSelector.LoadWindow(Player.GetZone(NextCard.command.fromZone));
-
-                break; // Opens up a window appropriate for the zone
-
-            case E_CommandTargetType.Owner:
-                break; // Selects the user for the effect // Opens a confirm menu
-
-            case E_CommandTargetType.TargetOpponent:
-                break; // opens a window that shows all opponents
-
-            case E_CommandTargetType.TargetPlayer:
-                break; // opens a window that shows all participants
-
-            case E_CommandTargetType.TargetHeroInTargetUnit:
-                break; // Works like, Select Walker, but when a walker is selected it opens a window to select a hero within it
-
-            case E_CommandTargetType.TargetInactiveUnit:
-                break; // Opens a window for the player's inactive units (EX: Reviving a defeated unit)
+                ZoneViewerSelector.LoadWindow(Player.GetZone(command.fromZone));
+                break;
         }
     }
 
     public void UseCard()
     {
-        GameManager.Player.UseCommandPoints(NextCard.command.cost);
-        Player.DiscardCard(NextCard);
+        if (NextCard == null) return;
 
-        NextCard = null; 
-        ReloadLastZone(); 
+        CardViewer played = NextCard;
 
+        GameManager.Player.UseCommandPoints(played.lastCommand.cost);
+        Player.DiscardCard(played.lastInput);
+
+        ClearSelectedCard();
         PlayerSelection.Cancel();
-        OnCardPlayed?.Invoke(NextCard);
+
+        ReloadLastZone();
+        OnCardPlayed?.Invoke(played);
     }
+
     private void SelectHexWalker(Selectable selection)
     {
-        if(NextCard == null) return;
-        if(selection is HexWalker walker)
-        {
-            Resolve(walker);
+        if (NextCard == null) return;
+
+        if (selection is HexWalker walker && Resolve(walker))
             UseCard();
-        } 
     }
 
     private void SelectHexTile(Selectable selection)
     {
         if (NextCard == null) return;
-        if (selection is HexTile tile)
-        {
-            Resolve(tile);
+
+        if (selection is HexTile tile && Resolve(tile))
             UseCard();
-        }
     }
 
     private void SelectTeamBase(Selectable selection)
     {
         if (NextCard == null) return;
-        if (selection is TeamBase stronghold)
-        {
-            Resolve(stronghold);
-            UseCard();
-        }
-    }
 
+        if (selection is TeamBase stronghold && Resolve(stronghold))
+            UseCard();
+    }
 }

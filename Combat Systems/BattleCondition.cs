@@ -58,10 +58,18 @@ public class BattleCondition
         "Otherwise only ONE target must return TRUE.")] 
     public Enum_BattleCondition_Targets target;
     public Enum_BattleCondition_Conditions condition;
-    public Enum_BattleCondition_Comparison comparison; 
+    public Enum_BattleCondition_Comparison comparison;
+
     [Tooltip("The value we want to compare against\n" +
-        "\nplains = 0\n road = 1\n forest = 2\n mountain = 3\n water = 4" +
-        "\n empty = 5\n stronghold = 20\n village = 21\n wall = 22")]
+        "\nTerrain:" +
+        "\nplains = 0\nroad = 1\nforest = 2\nmountain = 3\nwater = 4" +
+        "\nempty = 5\nstronghold = 20\nvillage = 21\nwall = 22" +
+        "\n\nHero Tags:" +
+        "\nrogue = 0\nwarrior = 1\nmage = 2\nbard = 3" +
+        "\ncleric = 4\nsupport = 5\ntank = 6\nflying = 7" +
+        "\nranged = 8\nmelee = 9\naquatic = 10" +
+        "\nundead = 11\nassassin = 12")]
+
     public float value; // The value we want to check
     public bool RunCondition(BattleCombatant owner, BattleCombatant checker, BattleEvent battleEvent)
     {

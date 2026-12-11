@@ -1,3 +1,4 @@
+
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -7,63 +8,74 @@ public class ZoneViewer : MonoBehaviour
     public CardViewer prefab;
     public Transform handle;
 
-    [SerializeField]
-    protected List<CardViewer> children = new();
+    [SerializeField] protected List<CardViewer> children = new();
 
-    public void AssignLoadedChildren()
+    protected virtual void Awake()
     {
-        children = new List<CardViewer>(
-            GetComponentsInChildren<CardViewer>(true)
-        );
-    }
+        if (handle == null) handle = transform;
 
-    private void Awake()
-    {
         AssignLoadedChildren();
 
         PlayerHandZone.OnCardPlayed += ReloadLastZone;
         CardHandler.OnDeckUpdated += ReloadLastZone;
         TurnManager.OnEventTrigger += ReloadLastZone;
-
-        if (handle == null) handle = transform;
     }
 
-    private void OnDestroy()
+    protected virtual void OnDestroy()
     {
         PlayerHandZone.OnCardPlayed -= ReloadLastZone;
         CardHandler.OnDeckUpdated -= ReloadLastZone;
         TurnManager.OnEventTrigger -= ReloadLastZone;
     }
 
+    public void AssignLoadedChildren()
+    {
+        children = new(GetComponentsInChildren<CardViewer>(true));
+
+        foreach (var viewer in children)
+        {
+            viewer.parent = this;
+            OnViewerCreated(viewer);
+        }
+    }
+
+    protected virtual void OnViewerCreated(CardViewer viewer) { }
+
     public void ReloadLastZone() => LoadZone(LastZone);
     public void ReloadLastZone(string _) => ReloadLastZone();
     public void ReloadLastZone(Card _) => ReloadLastZone();
+    public void ReloadLastZone(CardViewer _) => ReloadLastZone();
     public void ReloadLastZone(CardHandler _) => ReloadLastZone();
 
-    public void LoadZone(Zone zone)
+    public virtual void LoadZone(Zone zone)
     {
         if (zone == null) return;
 
         Card[] cards = zone.Copy();
 
-        // Create enough viewers for every card
         while (children.Count < cards.Length)
         {
             CardViewer viewer = Instantiate(prefab, handle);
+            viewer.parent = this;
             children.Add(viewer);
+            OnViewerCreated(viewer);
         }
 
-        // Disable excess viewers, starting from the end
-        for (int i = children.Count - 1; i >= cards.Length; i--)
+        for (int i = 0; i < children.Count; i++)
         {
-            children[i].gameObject.SetActive(false);
-        }
+            CardViewer viewer = children[i];
 
-        // Populate all required viewers
-        for (int i = 0; i < cards.Length; i++)
-        {
-            children[i].gameObject.SetActive(true);
-            children[i].LoadCard(cards[i]);
+            if (i >= cards.Length)
+            {
+                viewer.Hide();
+                continue;
+            }
+
+            if (viewer.lastInput != cards[i])
+                viewer.LoadCard(cards[i]);
+
+            else if (!viewer.gameObject.activeSelf)
+                viewer.Display();
         }
 
         LastZone = zone;
@@ -73,13 +85,12 @@ public class ZoneViewer : MonoBehaviour
     {
         if (index < 0 || index >= children.Count) return;
 
-        children[index].gameObject.SetActive(true);
         children[index].LoadCard(card);
     }
 
     public void HideAllChildren()
     {
-        foreach (var child in children)
-            child.gameObject.SetActive(false);
+        foreach (var viewer in children)
+            viewer.Hide();
     }
 }

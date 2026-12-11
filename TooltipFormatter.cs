@@ -1,4 +1,3 @@
-
 using System;
 using System.Collections.Generic; 
 using System.Text.RegularExpressions;
@@ -6,6 +5,13 @@ using UnityEngine;
 
 public static class TooltipFormatter
 {
+    public static readonly Dictionary<string, string> ManualShorthands = new()
+    {
+        { "[hp]", "<b><color=#eb3440>Life</b></color>" },
+        { "[mp]", "<b><color=#2da0e3>Mana</b></color>" },
+        { "[ap]", "<b><color=#e37242>Action Points</b></color>" },
+        { "[rp]", "<b><color=#51e0cd>Reaction Points</b></color>" },
+    };
     private static readonly Regex shorthandRegex = new(@"\[[^\[\]]+\]", RegexOptions.Compiled);
 
     public static string Parse(string text)
@@ -32,13 +38,13 @@ public static class TooltipFormatter
                     return match.Value;
 
                 if (found.Add(passive))
-                    referenced.Add(passive);
+                    referenced.Add(passive); 
 
                 return FormatName(passive);
             });
         }
 
-        string result = ReplaceTags(text);
+        string result = ReplaceHardCodes(ReplaceTags(text));
 
         for (int i = 0; i < referenced.Count; i++)
         {
@@ -60,5 +66,14 @@ public static class TooltipFormatter
     {
         string hex = ColorUtility.ToHtmlStringRGB(passive.color);
         return $"<color=#{hex}><b>{passive.skillName}</b></color>";
+    }
+    private static string ReplaceHardCodes(string input)
+    {
+        foreach(var keyValuePair in ManualShorthands)
+        {
+            input = input.Replace(keyValuePair.Key, keyValuePair.Value);
+        }
+
+        return input ;
     }
 }

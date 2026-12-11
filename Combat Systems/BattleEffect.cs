@@ -31,6 +31,7 @@ public class BattleEffect
 {
     public static BattleEvent lastAction;
 
+    public bool print = true;
     public enum EffectTarget
     { other, self }
     public EffectTarget target;
@@ -174,23 +175,25 @@ public class BattleEffect
     }
 
 
+
     private void ModifyActions(BattleCombatant source, BattleCombatant target)
     {
         int amount = Mathf.RoundToInt(weight);
 
         switch (index)
         {
-            default: // AP
+            default:
                 target.actionPoints = Mathf.Clamp(target.actionPoints + amount, 0, 4);
-                target.PrintPopUp($"{amount} AP", Color.indianRed);
+                if (print) target.PrintPopUp($"{amount} AP", Color.indianRed);
                 break;
 
-            case 1: // RP
+            case 1:
                 target.reactionPoints = Mathf.Clamp(target.reactionPoints + amount, 0, 4);
-                target.PrintPopUp($"{amount} RP", Color.cadetBlue);
+                if (print) target.PrintPopUp($"{amount} RP", Color.cadetBlue);
                 break;
         }
     }
+
 
     private void RemoveSkillOnStack(BattleCombatant target)
     {
@@ -206,7 +209,7 @@ public class BattleEffect
 
         if (index == 1) hit.source.SpendAP_RP(hit.move);
 
-        target.PrintPopUp("COUNTERED", Color.cornflowerBlue);
+        if (print) target.PrintPopUp("COUNTERED", Color.cornflowerBlue);
     }
 
     private void ChangeTargetOnStackTo(BattleCombatant source, BattleCombatant target)
@@ -250,7 +253,7 @@ public class BattleEffect
     {
         target.RemoveAllStatusConditions(index);
 
-        target.PrintPopUp("Clensed", Color.white);
+        if (print) target.PrintPopUp("Clensed", Color.white);
     }
 
     public void DealDamage(BattleCombatant source, BattleCombatant target, float mod = 1f)
@@ -575,7 +578,7 @@ public class BattleEffect
             else if(index < 1 && currentvalue > 1) // Remove all positive effects, input settings are -1 or 0
                 target.modifiers.SetStat(stat, 1);
         }
-        target.PrintPopUp("Reset", Color.white);
+        if (print) target.PrintPopUp("Reset", Color.white);
 
         target.Emit(new()
         {

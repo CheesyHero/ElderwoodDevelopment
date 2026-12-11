@@ -5,7 +5,7 @@ public class ZoneViewerSelector : ZoneViewer
 {
     public static UnityAction<object> SelectionOverride;
     public static ZoneViewerSelector manager;
-    private void Awake()
+    protected override void Awake()
     {
         manager = this;
     }
