@@ -106,8 +106,7 @@ public class BattleMove : Skill
             float critical = GetCritical(attacker, defender);
 
             if(critical != 1 && criticalFX) 
-                Instantiate(criticalFX, defender.transform.position + Vector3.up, defender.transform.rotation);
-
+                Instantiate(criticalFX, defender.transform.position + Vector3.up, defender.transform.rotation); 
             else if 
                 (impactFX) Instantiate(impactFX, defender.transform.position + Vector3.up, defender.transform.rotation); 
 
@@ -137,12 +136,12 @@ public class BattleMove : Skill
         if (Random.Range(0f, 100f) >= chance)
             return 1f;
 
-        float damageMult = attacker.Attributes.criticalDamage;
+        float damageMult = criticalMult * (1f + attacker.Attributes.criticalDamage / 100f);
 
         damageMult = attacker.ParseModifiers(Enum_BattleEvent_Modifier.criticalDamage, currentAction, damageMult);
         damageMult = defender.ParseModifiers(Enum_BattleEvent_Modifier.criticalResist, currentAction, damageMult);
 
-        return criticalMult * (1f + damageMult / 100f);
+        return damageMult; 
     }
 
     public bool RollHitDice(BattleCombatant attacker, BattleCombatant defender, BattleEvent action)
