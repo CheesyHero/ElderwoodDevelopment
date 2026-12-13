@@ -37,7 +37,7 @@ public class Modifier
     {
         if (effect != modifier) return input;
 
-        bool sameTeam = owner.hero.team.CompareAllied(afflicted.hero.team);
+        bool sameTeam = owner.team == afflicted.team;
 
         bool valid = scope switch
         {

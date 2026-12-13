@@ -90,7 +90,7 @@ public class HeroClass : ScriptableObject
 
         return null;
     }
-     
+
     public Attributes GenerateStats(int level)
     {
         Attributes stats = new()
@@ -107,6 +107,8 @@ public class HeroClass : ScriptableObject
             shield = baseStats.shield + statGrowth.shield * level,
             actions = baseStats.actions + statGrowth.actions * level,
             reactions = baseStats.reactions + statGrowth.reactions * level,
+            criticalChance = baseStats.criticalChance + statGrowth.criticalChance * level,
+            criticalDamage = baseStats.criticalDamage + statGrowth.criticalDamage * level,
             potential = RollPotential(),
         };
 

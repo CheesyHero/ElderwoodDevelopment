@@ -262,9 +262,11 @@ public class BattleEffect
 
         if (damage <= 0f) return;
 
-        Debug.Log($"{source.FullTeamName} is dealing <color=red><b>{damage}</b></color> damage to {target.FullTeamName}");
+        Debug.Log($"Base Damage: {damage} | Multiplier: {mod} | Final Damage: {damage * mod}");
+        Debug.Log($"{source.FullTeamName} is dealing <color={(mod > 1 ? "yellow" : "red")}><b>{damage * mod}</b></color> damage to {target.FullTeamName}");
 
         target.TakeDamage(new(lastAction.move, lastAction.owner, source, target, damage * mod));
+
         if(index != 0) // life drain / life steal
         { // If positive, recovery
 

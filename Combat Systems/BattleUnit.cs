@@ -136,6 +136,8 @@ public class BattleUnit : MonoBehaviour
         spawn.actionPoints = Mathf.CeilToInt((float)target.actionPoints * copyStats);
         spawn.reactionPoints = Mathf.FloorToInt((float)target.reactionPoints * copyStats);
 
+        spawn.team = target.team;
+
         // minionRack.PlaceCombatantOnNextTile(spawn);
 
         return spawn;
@@ -151,6 +153,7 @@ public class BattleUnit : MonoBehaviour
         minionActor.parent = this;
         minionActor.team = parent.team;
         minionActor.Initialize();
+        minionActor.team = parent.team;
         minions.Add(minionActor);
 
         if (placeOnRack)

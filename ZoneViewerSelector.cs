@@ -13,7 +13,7 @@ public class ZoneViewerSelector : ZoneViewer
     {
         CloseWindow();
     }
-    private void OnDestroy()
+    protected override void OnDestroy()
     {
         SelectionOverride = null;
     }

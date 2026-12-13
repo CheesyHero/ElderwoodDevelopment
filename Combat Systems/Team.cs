@@ -21,6 +21,8 @@ public class Team
 
     public bool CompareAllied(Team other)
     {
+        if(other == null || string.IsNullOrEmpty(other.teamName)) return false;
+
         return teamName.ToLower() == other.teamName.ToLower();
     }
 

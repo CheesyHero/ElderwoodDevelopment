@@ -129,7 +129,7 @@ public class BattleMove : Skill
 
         float chance = criticalChance + attacker.Attributes.criticalChance;
 
-        chance = attacker.ParseModifiers(Enum_BattleEvent_Modifier.criticalChance, currentAction, chance); 
+        chance = attacker.ParseModifiers(Enum_BattleEvent_Modifier.criticalChance, currentAction, chance);
         chance = defender.ParseModifiers(Enum_BattleEvent_Modifier.criticalEvade, currentAction, chance);
 
         chance = Mathf.Clamp(chance, 0f, 100f);
@@ -137,12 +137,12 @@ public class BattleMove : Skill
         if (Random.Range(0f, 100f) >= chance)
             return 1f;
 
-        float damage = attacker.Attributes.criticalDamage;
+        float damageMult = attacker.Attributes.criticalDamage;
 
-        damage = attacker.ParseModifiers(Enum_BattleEvent_Modifier.criticalDamage, currentAction, damage); 
-        damage = defender.ParseModifiers(Enum_BattleEvent_Modifier.criticalResist, currentAction, damage);
+        damageMult = attacker.ParseModifiers(Enum_BattleEvent_Modifier.criticalDamage, currentAction, damageMult);
+        damageMult = defender.ParseModifiers(Enum_BattleEvent_Modifier.criticalResist, currentAction, damageMult);
 
-        return criticalMult * (1f + damage / 100f);
+        return criticalMult * (1f + damageMult / 100f);
     }
 
     public bool RollHitDice(BattleCombatant attacker, BattleCombatant defender, BattleEvent action)
