@@ -39,7 +39,7 @@ public class ShopCardViewer : CardViewer
             GameManager.CurrentEncounter.cardMarket[shopIndex] = null;
 
             GameManager.Player.inventory.SpendMoney(card.money);
-            GameManager.Player.deck.deck.AddCard(new(card));
+            GameManager.Player.deck.deck.AddCard(new(card, GameManager.Player));
 
             BannerArray.PrintReport($"{card.cardName} has been added to your commands.");
         }

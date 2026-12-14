@@ -209,44 +209,7 @@ public class AiUnitController : HexWalker
     // friendly Defender can eventually vacate. Prefer currently free bases.
     private TeamBase FindNearestRetreatBase()
     {
-        TeamBase closestOpen = null;
-        TeamBase closestDefended = null;
-        float openDistance = float.PositiveInfinity;
-        float defendedDistance = float.PositiveInfinity;
-
-        foreach (TeamBase teamBase in TeamBase.bases)
-        {
-            if (!teamBase || teamBase.owner == null ||
-                !teamBase.owner.CompareAllied(Team)) continue;
-
-            HexWalker occupant = teamBase.CurrentUnit;
-            if (occupant && occupant != this &&
-                (occupant.Army != Army ||
-                 occupant is not AiUnitController defender ||
-                 defender.controllerMode != Enum_AI_Contoller_Modes.defender))
-                continue;
-
-            float distance = Vector3.Distance(transform.position, teamBase.transform.position);
-            if (!occupant || occupant == this)
-            {
-                if (distance < openDistance)
-                {
-                    closestOpen = teamBase;
-                    openDistance = distance;
-                }
-            }
-            else if (distance < defendedDistance)
-            {
-                closestDefended = teamBase;
-                defendedDistance = distance;
-            }
-        }
-
-        // A nearby occupied Defender base may be worth clearing instead of
-        // retreating toward a much more distant unoccupied base.
-        if (closestDefended && defendedDistance < openDistance)
-            return closestDefended;
-        return closestOpen ? closestOpen : closestDefended;
+        return AITurnListener.FindRetreatBase(this);
     }
 
     private bool IsValidRetreatThreat(HexWalker walker)

@@ -18,11 +18,31 @@ public class TargetingReticle : MonoBehaviour
     Vector3 RayCastPoint()
     {
         Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
-        if(Physics.Raycast(ray, out RaycastHit hit))
-        {
+
+        if (!Physics.Raycast(ray, out RaycastHit hit))
+            return transform.position;
+
+        if (!PlayerHandZone.NextCard)
             return hit.point;
+
+        switch (PlayerHandZone.NextCard.lastCommand.targetType)
+        {
+            case E_CommandTargetType.TargetActiveUnit:
+                if (hit.transform.TryGetComponent<HexWalker>(out var walker))
+                    return walker.transform.position;
+                break;
+
+            case E_CommandTargetType.targetTile:
+                if (hit.transform.TryGetComponent<HexTile>(out var tile))
+                    return tile.WalkPoint;
+                break;
+
+            case E_CommandTargetType.targetBase:
+                if (hit.transform.TryGetComponent<TeamBase>(out var teamBase))
+                    return teamBase.WalkPoint;
+                break;
         }
 
-        return transform.position;
+        return hit.point;
     }
 }

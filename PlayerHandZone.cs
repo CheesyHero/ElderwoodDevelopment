@@ -38,7 +38,7 @@ public class PlayerHandZone : ZoneViewer
     private float currentHandLift;
 
     private readonly List<PlayerHandCardViewer> orderedCards = new();
-    private PlayerHandCardViewer draggedCard;
+    private PlayerHandCardViewer draggedCard; 
 
     private void OnEnable()
     {
@@ -189,6 +189,16 @@ public class PlayerHandZone : ZoneViewer
 
         PlayerSelection.Cancel();
 
+        if (Player.IsDiscarding)
+        {
+            if (Player.DiscardRequiredCard(next.lastInput))
+            {
+                ClearSelectedCard();
+                ReloadLastZone();
+            }
+            return;
+        }
+
         if (GameManager.Player.commandPoints < next.lastCommand.cost)
         {
             BannerArray.PrintReport(
@@ -224,6 +234,14 @@ public class PlayerHandZone : ZoneViewer
             case E_CommandTargetType.cardInZone:
                 ZoneViewerSelector.LoadWindow(Player.GetZone(command.fromZone));
                 break;
+
+            case E_CommandTargetType.Owner:
+                // immediately commit the action with GameManager.Player as the argument
+                if (Resolve(GameManager.Player))
+                    UseCard();
+
+                else Cancel();
+                    break;
         }
     }
 

@@ -12,6 +12,7 @@ public class Map_TurnEnd : State
 
     public override void Enter()
     { 
+
     }
 
     public override void Exit()

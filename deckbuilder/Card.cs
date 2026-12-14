@@ -12,9 +12,10 @@ public class Card
     public static UnityAction<Card, Zone> OnZoneEntered;
     public static UnityAction<Card, Zone> OnZoneLeft;
 
-    public Card(CommandCard card)
+    public Card(CommandCard card, Army parent = null)
     { 
         command = card;
+        owner = parent;
     }
     public void Resolve(object next)
     {
@@ -41,7 +42,7 @@ public class Card
     } 
     public Card Copy(bool _ = false)
     {
-        Card newCard = new(command); 
+        Card newCard = new(command, owner); 
 
         return newCard;
     }

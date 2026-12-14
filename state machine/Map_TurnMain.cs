@@ -12,17 +12,17 @@ public class Map_TurnMain : State
 
     public override void Enter()
     {
-        ActiveMenu.OpenByID("Map Canvas");
+        // Debug.Log($"{parent.name} entered {StateID} state"); 
     }
 
     public override void Exit()
     {
-        //Debug.Log($"{parent.name} exited {StateID} state");
+        // Debug.Log($"{parent.name} exited {StateID} state");
     }
 
     public override void Next()
     {
-        parent.ChangeState("map_turn_end");
+        parent.ChangeState("map_discard_phase");
     }
 
     public override void Update()

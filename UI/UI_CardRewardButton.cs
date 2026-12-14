@@ -6,7 +6,7 @@ public class UI_CardRewardButton : CardViewer
     {
         if (lastCommand == null) return;
          
-        GameManager.Player.deck.AddToDeckTop(new(lastCommand));
+        GameManager.Player.deck.AddToDeckTop(new(lastCommand, GameManager.Player));
         lastCommand = null;
     }
 }

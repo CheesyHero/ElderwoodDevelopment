@@ -251,7 +251,7 @@ public class PlayerSelection : MonoBehaviour
             OnCancel?.Invoke();
             return;
         }
-
+         
         if (manager.currentSelection != null || selectionOverride != null)
             manager.CancelSelection(false);
     }

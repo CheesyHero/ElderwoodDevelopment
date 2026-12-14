@@ -76,7 +76,8 @@ public class CardHandler : MonoBehaviour
         if(deck.Count <= 0)
             discard.MoveAllTo(deck);
 
-        hand.Push(deck.Pop());
+        if (hand.AtMaxSize == false)
+            hand.Push(deck.Pop());
 
         OnDeckUpdated?.Invoke(this);
     }

@@ -5,6 +5,7 @@ using UnityEngine;
 public class Zone
 {
     public int maxSize = 99;
+    public bool AtMaxSize { get { return cards.Count >= maxSize; } }
 
     public Zone()
     {
@@ -163,5 +164,6 @@ public class Zone
                 // Sort by rarity
                 break; 
         }
-    }
+    } 
+    public int Size() => cards.Count;
 }

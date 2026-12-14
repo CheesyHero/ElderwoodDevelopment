@@ -46,7 +46,7 @@ public class CommandCard : ScriptableObject
     [Header("SFX")] 
     public ParticleSystem particleEffect;
 
-    public override string ToString() => cardName.Length > 0 ? cardName : base.ToString();
+    public override string ToString() => cardName.Length > 0 ? cardName : base.ToString(); 
 
     public string GetTooltip()
     {
@@ -138,10 +138,10 @@ public class CommandCard : ScriptableObject
 
     private bool PushArmy(Army army)
     {
-        if (army == null) return false;
+        if (!army || !army.deck) return false;
 
-        // Effect the ARMY here
-        Debug.LogWarning("PUSH ARMY IS INCOMPLETE");
+        foreach (var item in effects)
+            item.ApplyToArmy(army);
 
         return true;
     }

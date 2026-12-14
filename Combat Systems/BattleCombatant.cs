@@ -732,7 +732,8 @@ public class BattleCombatant : MonoBehaviour
             AsOwner(battleEvent, Enum_BattleEvent_Type.onHealthLost);
             battleEvent.source.AsOwner(battleEvent, Enum_BattleEvent_Type.onDamageDealt);
 
-            battleEvent.source.GainMana(Mathf.Min(startingHealth, battleEvent.value) / battleEvent.targets.Count, battleEvent);
+            float healthLost = ((startingHealth - hero.health.health_current) / hero.health.health_max) / 2;
+            battleEvent.source.GainMana(healthLost / battleEvent.targets.Count, battleEvent);
 
             if (IsAlive == false)
                 NotifyDefeated(battleEvent);

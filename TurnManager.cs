@@ -13,8 +13,13 @@ public class TurnManager : StateMachine
     [SerializeField] protected Map_Introduction introduction = new();
     [SerializeField] protected Map_TurnStart turnStart = new();
     [SerializeField] protected Map_TurnMain mainPhase = new();
+    [SerializeField] protected Map_DiscardPhase discardPhase = new();
     [SerializeField] protected Map_TurnEnd turnEnd = new();
-    [SerializeField] protected Map_GameOver gameOver = new();
+    [SerializeField] protected Map_GameOver gameOver = new(); 
+    public static string GetState()
+    {
+        return instance.currentState.StateID;
+    }
 
     private void Awake()
     {
@@ -26,6 +31,7 @@ public class TurnManager : StateMachine
         AddNewState(introduction);
         AddNewState(turnStart);
         AddNewState(mainPhase);
+        AddNewState(discardPhase);
         AddNewState(turnEnd);
         AddNewState(gameOver);
     }

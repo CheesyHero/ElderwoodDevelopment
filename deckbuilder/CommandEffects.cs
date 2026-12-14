@@ -119,8 +119,16 @@ public class CommandEffects
 
             _ => false
         };
+    } 
+    public void ApplyToArmy(Army army)
+    {
+        switch (effectType)
+        {
+            case E_CommandEffect.DrawCards:
+                army.DrawCards((int)value);
+                break;
+        }
     }
-
     public bool DamageHero(Hero hero, float damageMultiplier = 1f)
     {
         if (hero.health.IsDead)

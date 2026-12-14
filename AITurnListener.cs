@@ -165,45 +165,101 @@ public class AITurnListener : MonoBehaviour
     {
         foreach (AiUnitController actor in aiUnits)
         {
-            if (!actor || !actor.CurrentTile || actor.controllerMode != Enum_AI_Contoller_Modes.evasive)
+            if (!actor || !actor.CurrentTile ||
+                actor.controllerMode != Enum_AI_Contoller_Modes.evasive)
                 continue;
 
-            TeamBase nearestBase = null;
-            float nearestDistance = float.PositiveInfinity;
+            TeamBase target = FindRetreatBase(actor);
 
-            foreach (TeamBase teamBase in TeamBase.bases)
+            if (!target || target.CurrentUnit is not AiUnitController defender)
+                continue;
+
+            if (defender.Army != actor.Army ||
+                defender.controllerMode != Enum_AI_Contoller_Modes.defender)
+                continue;
+
+            defender.controllerMode = Enum_AI_Contoller_Modes.march;
+
+            Debug.Log($"AI Retreat: {actor.name} requested {defender.name} to vacate {target.name}.");
+        }
+    }
+
+    public static TeamBase FindRetreatBase(AiUnitController actor)
+    {
+        TeamBase homeBase = actor.Army.homeBase;
+
+        // Remain on an allied base if already recovering.
+        if (actor.CurrentTile is TeamBase currentBase &&
+            currentBase.owner.CompareAllied(actor.Team))
+            return currentBase;
+
+        if (IsHomeBaseClosest(actor))
+            return homeBase;
+
+        TeamBase closestOpen = null;
+        TeamBase closestDefended = null;
+
+        int openDistance = 4;
+        int defendedDistance = int.MaxValue;
+
+        foreach (TeamBase teamBase in TeamBase.bases)
+        {
+            if (!teamBase || teamBase == homeBase ||
+                !teamBase.owner.CompareAllied(actor.Team))
+                continue;
+
+            int distance = GetTileDistance(actor.CurrentTile, teamBase);
+
+            if (!teamBase.CurrentUnit)
             {
-
-                if (!teamBase || teamBase.owner == null || !teamBase.owner.CompareAllied(actor.Team))
-                    continue;
-
-                float distance = Vector3.Distance(actor.transform.position, teamBase.transform.position);
-
-                if (distance < nearestDistance)
+                if (distance < openDistance)
                 {
-                    nearestDistance = distance;
-                    nearestBase = teamBase;
+                    closestOpen = teamBase;
+                    openDistance = distance;
                 }
             }
-
-            // Only coordinate when the retreat base is adjacent.
-            if (!nearestBase || !actor.CurrentTile.adjacents.Contains(nearestBase))
-                continue;
-
-            if (nearestBase.CurrentUnit is not AiUnitController occupant)
-                continue;
-
-            if (occupant == actor || occupant.Army != ActiveArmy)
-                continue;
-
-            // Never interrupt another evasive unit.
-            if (occupant.controllerMode == Enum_AI_Contoller_Modes.evasive)
-                continue;
-
-            occupant.controllerMode = Enum_AI_Contoller_Modes.march;
-
-            Debug.Log($"AI Retreat: {actor.name} requested {occupant.name} to vacate {nearestBase.name}.");
+            else if (teamBase.CurrentUnit is AiUnitController defender &&
+                     defender.Army == actor.Army &&
+                     defender.controllerMode == Enum_AI_Contoller_Modes.defender &&
+                     distance < defendedDistance)
+            {
+                closestDefended = teamBase;
+                defendedDistance = distance;
+            }
         }
+
+        if (closestOpen) return closestOpen;
+        if (closestDefended) return closestDefended;
+
+        return homeBase;
+    }
+
+    public static int GetTileDistance(HexTile start, HexTile target)
+    {
+        if (start == target) return 0;
+
+        Queue<(HexTile tile, int distance)> queue = new();
+        HashSet<HexTile> visited = new() { start };
+
+        queue.Enqueue((start, 0));
+
+        while (queue.Count > 0)
+        {
+            var (tile, distance) = queue.Dequeue();
+
+            foreach (HexTile adjacent in tile.adjacents)
+            {
+                if (!adjacent || !visited.Add(adjacent))
+                    continue;
+
+                if (adjacent == target)
+                    return distance + 1;
+
+                queue.Enqueue((adjacent, distance + 1));
+            }
+        }
+
+        return int.MaxValue;
     }
 
 
@@ -230,5 +286,31 @@ public class AITurnListener : MonoBehaviour
         if (army.defeated || army.playerID != "AI") return false;
 
         return army.HasReserveArmyReady();
+    }
+    public static bool IsHomeBaseClosest(AiUnitController actor, int maxDistance = 3)
+    {
+        TeamBase homeBase = actor.Army.homeBase;
+        if (!homeBase) return false;
+
+        int homeDistance = GetTileDistance(actor.CurrentTile, homeBase);
+
+        if (homeDistance > maxDistance)
+            return false;
+
+        foreach (TeamBase teamBase in TeamBase.bases)
+        {
+            if (!teamBase || teamBase == homeBase ||
+                !teamBase.owner.CompareAllied(actor.Team))
+                continue;
+
+            if (teamBase.CurrentUnit &&
+                !teamBase.CurrentUnit.Team.CompareAllied(actor.Team))
+                continue;
+
+            if (GetTileDistance(actor.CurrentTile, teamBase) < homeDistance)
+                return false;
+        }
+
+        return true;
     }
 }

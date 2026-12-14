@@ -2,13 +2,40 @@ using UnityEngine;
 
 public class DeckManager : CardHandler
 {
+    [Header("Manager Data")]
+    public Army parent;
+    public int maxHandSize = 5;
+    public int handOverflow { get { return hand.Size() - maxHandSize; } }
+
+    private int requiredDiscards;
+
+    public int RequiredDiscards => requiredDiscards;
+    public bool IsDiscarding => requiredDiscards > 0;
+
+    public void RequireDiscards(int amount)
+    {
+        requiredDiscards = Mathf.Max(0, amount);
+        BannerArray.PrintReport($"Please discard <color=red>{requiredDiscards}</color> cards..."); 
+        PlayerSelection.Cancel();
+    }
+    public bool DiscardRequiredCard(Card card)
+    {
+        if (!IsDiscarding || !hand.Move(card, discard))
+            return false;
+
+        requiredDiscards = Mathf.Max(0, requiredDiscards - 1);
+
+        if (IsDiscarding)
+            BannerArray.PrintReport($"Please discard <color=red>{requiredDiscards}</color> cards...");
+
+        OnDeckUpdated?.Invoke(this);
+        return true;
+    }
+
     public override string ToString()
     {
         return parent ? parent.team.ToString() : base.ToString();
     }
-
-    [Header("Manager Data")]
-    public Army parent;  
 
     public void LoadDeck(Army source)
     {
