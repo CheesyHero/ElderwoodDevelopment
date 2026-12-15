@@ -60,7 +60,7 @@ public class UI_UnitPreviewLoader : MonoBehaviour
     public void LoadCount()
     {
         if (partyCount && lastInput != null)
-            partyCount.text = $"{lastInput.heroes.Count}" + (showMax ? $"/{lastInput.maxPlacements}" : "");
+            partyCount.text = $"{lastInput.UsedPlacements}" + (showMax ? $"/{lastInput.maxPlacements}" : "");
     }
 
     public void SetHeaderColor(Color c)

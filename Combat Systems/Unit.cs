@@ -13,7 +13,6 @@ public class Unit
     public Vector3[] debugTestSettings = new Vector3[] 
     { new(-1, -1, -1), new(-1, -1, -1)};
 
-    public bool AtCapacity { get { return heroes.Count >= maxPlacements; } }
     public int[][] placements = new int[2][];
     private int cooldown = -1;
     public int Cooldown { get { return cooldown; } }
@@ -25,6 +24,31 @@ public class Unit
         if(teamEffects.Contains(condition)) return;
         teamEffects.Add(condition);
     }
+    public int UsedPlacements
+    {
+        get
+        {
+            int total = 0;
+            foreach (var hero in heroes)
+                total += hero.heroClass.size;
+
+            return total;
+        }
+    } 
+    public int RemainingPlacements => maxPlacements - UsedPlacements; 
+    public bool AtCapacity => UsedPlacements >= maxPlacements;
+    public bool IsLegendary(Hero hero) => hero.heroClass.rarity == RarityOptions.Legendary; 
+    public int LegendaryIndex => heroes.FindIndex(IsLegendary);
+    public bool HasLegendary => LegendaryIndex >= 0;
+
+    public bool CanAddHero(Hero hero) =>
+        hero.heroClass.size <= RemainingPlacements &&
+        (!IsLegendary(hero) || !HasLegendary);
+
+    public bool CanRemoveHero(Hero hero) =>
+        heroes.Contains(hero) &&
+        !IsLegendary(hero) &&
+        !hero.heroClass.unitLocked;
 
     public Unit()
     {
@@ -41,24 +65,22 @@ public class Unit
         { placements[i] = new int[] { -1, -1, -1 }; }
 
         this.team = team;
-    }
-
+    } 
     public Hero Leader()
     {
-        if (leaderIndex >= heroes.Count || leaderIndex < 0)
-            leaderIndex = 0;
-
-        if (leaderIndex < heroes.Count)
-            return heroes[leaderIndex];
-
-        else return null;
-    }
+        CorrectLeaderIndex();
+        return heroes.Count > 0 ? heroes[leaderIndex] : null;
+    } 
     public void SetAsLeasder(Hero hero)
     {
-        Debug.Log($"Attempting to place new leader : {hero}");
+        if (HasLegendary || !heroes.Contains(hero)) return;
 
-        if (heroes.Contains(hero))
-            leaderIndex = IndexOf(hero);  
+        leaderIndex = IndexOf(hero);
+    } 
+    public int GetMoves()
+    {
+        Hero leader = Leader();
+        return leader != null ? leader.heroClass.leaderTraits.maxMoves : 3;
     }
     public int IndexOf(Hero hero)
     {
@@ -66,14 +88,7 @@ public class Unit
             return heroes.IndexOf(hero);
 
         else return -1;
-    }
-    public int GetMoves()
-    {
-        if (leaderIndex < heroes.Count)
-            return heroes[leaderIndex].heroClass.leaderTraits.maxMoves;
-
-        else return 3;
-    }
+    } 
     public override string ToString()
     {
         if (heroes == null || heroes.Count == 0)
@@ -92,14 +107,14 @@ public class Unit
     }
     public void Initialize(bool loadDebug)
     {
-        if (maxPlacements < heroes.Count)
-            maxPlacements = heroes.Count;
-
         foreach (var item in heroes)
         {
             item.team = team;
             item.Initialize();
         }
+
+        maxPlacements = Mathf.Max(maxPlacements, UsedPlacements);
+        CorrectLeaderIndex();
 
         if (loadDebug)
             LoadDebugTest();
@@ -109,41 +124,47 @@ public class Unit
 
     public void AddHero(Hero hero)
     {
-        Debug.Log($"Attempting to ADD hero {hero}");
-        if (heroes.Count >= maxPlacements)
-            Debug.LogWarning($"{this} cannot have more than {maxPlacements} placements");
+        if (hero == null || heroes.Contains(hero)) return;
 
-        else if (hero != null && heroes.Contains(hero) == false)
-            heroes.Add(hero);
+        if (!CanAddHero(hero))
+        {
+            Debug.LogWarning($"{this} cannot accommodate {hero}");
+            return;
+        }
+
+        heroes.Add(hero);
+        CorrectLeaderIndex();
     }
     public void RemoveHero(Hero hero)
     {
-        Debug.Log($"Attempting to REMOVE hero {hero.characterName}");
-        if (hero == null) return;
+        if (!CanRemoveHero(hero)) return;
 
         int removedIndex = heroes.IndexOf(hero);
-        if (removedIndex < 0) return;
 
-        // Clear any placements pointing at this hero
         for (int x = 0; x < placements.Length; x++)
             for (int y = 0; y < placements[x].Length; y++)
                 if (placements[x][y] == removedIndex)
                     placements[x][y] = -1;
 
-        // Remove from list
+        if (removedIndex < leaderIndex)
+            leaderIndex--;
+        else if (removedIndex == leaderIndex)
+            leaderIndex = 0;
+
         heroes.RemoveAt(removedIndex);
 
-        // Reindex: every placement index greater than removedIndex must decrement
         for (int x = 0; x < placements.Length; x++)
             for (int y = 0; y < placements[x].Length; y++)
                 if (placements[x][y] > removedIndex)
                     placements[x][y]--;
-         
+
         UpdateDebugTestSettingsFromPlacements();
     }
     private void CorrectLeaderIndex()
     {
-        if(leaderIndex >= heroes.Count)
+        if (HasLegendary)
+            leaderIndex = LegendaryIndex;
+        else if (leaderIndex >= heroes.Count || leaderIndex < 0)
             leaderIndex = 0;
     }
 
@@ -158,14 +179,20 @@ public class Unit
     public Hero ExtractHeroFromIndex(int x, int y, bool clear)
     {
         try
-        { 
-            Hero extract = heroes[placements[x][y]]; 
+        {
+            Hero extract = heroes[placements[x][y]];
+
+            if (clear && !CanRemoveHero(extract))
+                return null;
+
             ClearIndex(x, y, clear);
             return extract;
         }
         catch
-        { return null; }
-    } 
+        {
+            return null;
+        }
+    }
     public void SwapIndexes(int x1, int y1, int x2, int y2)
     {
         try
@@ -179,14 +206,20 @@ public class Unit
     public void ClearIndex(int x, int y, bool removeHero)
     {
         ClearIndex(x, y, removeHero, true);
-    }
-
+    } 
     private void ClearIndex(int x, int y, bool removeHero, bool updateDebug)
     {
         try
         {
             if (removeHero)
-                RemoveHero(GetFromPlacement(x, y));
+            {
+                Hero hero = GetFromPlacement(x, y);
+
+                if (!CanRemoveHero(hero)) return;
+
+                RemoveHero(hero);
+                return;
+            }
 
             placements[x][y] = -1;
 
@@ -194,15 +227,20 @@ public class Unit
                 UpdateDebugTestSettingsFromPlacements();
         }
         catch
-        { return; }
+        {
+            return;
+        }
     }
     public void PlaceHero(Hero hero, int x, int y)
     {
         AddHero(hero);
 
-        int heroIndex = heroes.Contains(hero) ? heroes.IndexOf(hero) : -1;
+        int heroIndex = heroes.IndexOf(hero);
+        if (heroIndex < 0) return;
+
         PlaceHero(heroIndex, x, y);
     }
+
     public void PlaceHero(int heroIndex, int x, int y)
     {
         PlaceHero(heroIndex, x, y, true);
@@ -265,10 +303,7 @@ public class Unit
         Debug.Log($"Attempting to swap units between {this} @ ({ourHero}) and {otherUnit} @ ({otherPull})");
         ExchangeWithOtherUnit(ourPos.x, ourPos.y, otherUnit, otherPos.x, otherPos.y); 
     }
-    public void ExchangeWithOtherUnit(
-        int x1, int y1,
-        Unit otherUnit,
-        int x2, int y2)
+    public void ExchangeWithOtherUnit(int x1, int y1, Unit otherUnit, int x2, int y2)
     {
         if (otherUnit == null) return;
 
@@ -281,22 +316,25 @@ public class Unit
         Hero ourHero = GetFromPlacement(x1, y1);
         Hero otherHero = otherUnit.GetFromPlacement(x2, y2);
 
-        if (ourHero == null || otherHero == null)
+        if (ourHero == null || otherHero == null) return;
+
+        if (!CanRemoveHero(ourHero) || !otherUnit.CanRemoveHero(otherHero))
             return;
 
-        // Remove both heroes before adding replacements
+        if (UsedPlacements - ourHero.heroClass.size + otherHero.heroClass.size > maxPlacements)
+            return;
+
+        if (otherUnit.UsedPlacements - otherHero.heroClass.size + ourHero.heroClass.size > otherUnit.maxPlacements)
+            return;
+
         RemoveHero(ourHero);
         otherUnit.RemoveHero(otherHero);
 
-        // Place exchanged heroes
         PlaceHero(otherHero, x1, y1);
         otherUnit.PlaceHero(ourHero, x2, y2);
 
-        // Update placement data
         UpdateDebugTestSettingsFromPlacements();
         otherUnit.UpdateDebugTestSettingsFromPlacements();
-
-        Debug.Log($"Exchanged {ourHero} with {otherHero}");
     }
 
     public void LoadDebugTest()
@@ -505,7 +543,7 @@ public class Unit
         {
             maxPlacements = this.maxPlacements,
             leaderIndex = this.leaderIndex,
-            team = this.team, 
+            team = team,
             cooldown = this.cooldown
         };
 
@@ -577,7 +615,9 @@ public class Unit
         foreach (int index in data.heroIndices)
             heroes.Add(party[index]);
 
-        placements = new int[data.placements.Length][];
+        maxPlacements = Mathf.Max(maxPlacements, UsedPlacements);
+
+        placements = new int[data.placements.Length][]; 
 
         for (int x = 0; x < placements.Length; x++)
             placements[x] = (int[])data.placements[x].Clone();
