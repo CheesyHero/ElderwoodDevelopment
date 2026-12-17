@@ -29,7 +29,18 @@ public class TriggerCondition
                 var c = conditions[i];
                 if (c == null) continue;
 
-                if (!c.RunCondition(checker, checker, e))
+                bool passed = c.RunCondition(e.owner, checker, e);
+
+                Debug.LogWarning(
+                    $"Event: {e.eventType} | ID: {e.instanceId}\n" +
+                    $"Checker: {checker} | Team: {checker?.team}\n" +
+                    $"Source: {e.source} | Team: {e.source?.team}\n" +
+                    $"Owner: {e.owner} | Team: {e.owner?.team}\n" +
+                    $"Targets: {string.Join(", ", e.targets)}\n" +
+                    $"Condition: {c.target} {c.condition} | Passed: {passed}"
+                );
+
+                if (!passed)
                     return false;
             }
         }

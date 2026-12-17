@@ -89,12 +89,23 @@ public static class BattleConstants
     {
         if (hero == null) return -1;
 
-        return hero.rank switch
+        float baseValue = hero.rank switch
         {
             1 => 800,
             2 => 2400,
             _ => -1,
         };
+
+        float mult = hero.rarity switch
+        {
+            RarityOptions.Uncommon => 1.1f,
+            RarityOptions.Rare => 1.2f,
+            RarityOptions.Mythic => 1.33f,
+            RarityOptions.Legendary => 1.5f,
+            _ => 1f,
+        };
+
+        return Mathf.RoundToInt(baseValue * mult);
     }
     public static string PrintMoveTypeWithColor(BattleMove move)
     {

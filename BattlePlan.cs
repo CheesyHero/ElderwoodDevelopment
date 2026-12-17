@@ -191,14 +191,23 @@ public class BattlePlan
     }
     public BattleEvent GetActionEvent(BattleCombatant user)
     {
-        if (user == null || skills.Count == 0) return null;
-         
+        if (user == null || skills.Count == 0)
+            return null;
+
         foreach (var entry in skills)
-        { 
-            if (entry.desiredMove == null || !entry.desiredMove.CanCast(user)) 
-                continue; 
-             
+        {
+            if (entry == null || entry.desiredMove == null)
+                continue;
+
+            // Reactions must only be selected through Compare().
+            if (entry.desiredMove.moveType == MoveType.reaction)
+                continue;
+
+            if (!entry.desiredMove.CanCast(user))
+                continue;
+
             BattleEvent ev = entry.BuildActionEvent(user);
+
             if (ev != null && ev.targets != null && ev.targets.Count > 0)
                 return ev;
         }
